@@ -1,7 +1,8 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
-public class Player : MonoBehaviour
+public class Player : MonoBehaviour, IDamageable
 {
     public PlayerData playerData;
 
@@ -15,6 +16,17 @@ public class Player : MonoBehaviour
     public float CurrentHealth => currentHealth;
     public float MaxHealth => playerData != null ? playerData.maxHealth : 0f;
     public bool IsDead => isDead;
+    public bool IsAlive => !isDead && playerData != null;
+
+    /// <summary>
+    /// Raised whenever the player loses health: amount after defense, the direction the hit travelled
+    /// (zero if unknown) and who dealt it (null if unknown). Hook screen effects (hit kick, blood overlay) here.
+    /// </summary>
+    public event Action<DamageInfo> Damaged;
+
+    public void ApplyDamage(in DamageInfo info) => TakeDamage(info.Amount, info.Direction, info.Source);
+
+    public void TakeDamage(float damage) => TakeDamage(damage, Vector3.zero, null);
 
     void Start()
     {
@@ -37,7 +49,7 @@ public class Player : MonoBehaviour
         );
     }
 
-    public void TakeDamage(float damage)
+    public void TakeDamage(float damage, Vector3 direction, GameObject source)
     {
         if (isDead || playerData == null)
         {
@@ -59,6 +71,8 @@ public class Player : MonoBehaviour
             "/" +
             playerData.maxHealth
         );
+
+        if (actualDamage > 0f) Damaged?.Invoke(new DamageInfo(actualDamage, direction, source));
 
         if (currentHealth <= 0)
         {

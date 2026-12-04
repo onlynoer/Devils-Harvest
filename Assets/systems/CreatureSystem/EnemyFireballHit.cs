@@ -44,7 +44,9 @@ public sealed class EnemyFireballHit : MonoBehaviour
 
         if (creature != null)
         {
-            creature.TakeDamage(projectile.damage, damageDirection);
+            // No friendly fire: a stray fireball shouldn't hurt (and provoke) another monster.
+            if (creature.GetComponent<EnemyBrain>() == null)
+                creature.TakeDamage(projectile.damage, damageDirection);
         }
         else
         {
@@ -52,7 +54,7 @@ public sealed class EnemyFireballHit : MonoBehaviour
 
             if (player != null)
             {
-                player.TakeDamage(projectile.damage);
+                player.TakeDamage(projectile.damage, damageDirection, null);
             }
         }
 

@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 032343198fbb2c646b052be73aed1368, type: 3}
+  m_Name: Boss_Frenzy3
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMove
+  minRange: 0
+  maxRange: 3
+  weight: 0
+  cooldown: 0
+  minPhase: 1
+  requireLineOfSight: 1
+  animatorState: Frenzy_3
+  windupState: 
+  animationSpeed: 1
+  crossFade: 0.12
+  windup: 0.2
+  duration: 1.9
+  trackUntil: 0.4
+  interruptible: 0
+  hits:
+  - time: 0.98
+    damage: 30
+    shape: 0
+    radius: 3.2
+    angle: 360
+    forwardOffset: 1.6
+    knockback: 12
+    knockUp: 4
+    cameraShake: 0.55
+  lungeStart: 0
+  lungeEnd: 0
+  lungeSpeed: 0
+  isCharge: 0
+  chargeSpeed: 14
+  chargeTime: 1.2
+  wallStun: 1.5
+  projectilePrefab: {fileID: 0}
+  projectileSpawn: 
+  fireTime: 0
+  projectileCount: 1
+  spreadDegrees: 0
+  projectileSpeed: 15
+  projectileDamage: 10
+  telegraph: 1
+  castCue: 
+  followUp: {fileID: 0}
+  followUpChance: 0.6
+  sound: {fileID: 0}

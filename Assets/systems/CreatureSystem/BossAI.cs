@@ -1,8 +1,11 @@
 
 using UnityEngine;
 
-public class BossAI : MonoBehaviour
+/// <summary>Legacy boss AI. New bosses use EnemyBrain + EnemyProfile (see Assets/systems/EnemySystem/README.md).</summary>
+public class BossAI : MonoBehaviour, ICombatBrain
 {
+    public float AlertRange => detectionRange;
+
     [Header("References")]
     public Player player;
     public Animator animator;
