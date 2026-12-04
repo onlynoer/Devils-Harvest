@@ -49,8 +49,11 @@ public class WeaponPickup : MonoBehaviour, IInteractable
     /// <summary>
     /// Spawns a physical, pick-up-able copy of <paramref name="definition"/> in the world (player drops, creature
     /// loot). Adds a collider from the renderer bounds if the model has none. Returns null if it has no model.
+    /// <paramref name="reserve"/> and <paramref name="originId"/> carry a dropped gun's spare ammo and identity
+    /// (see <see cref="SetItem"/>); leave them at their defaults for fresh loot.
     /// </summary>
-    public static WeaponPickup SpawnWorldPickup(InventoryItemData definition, int ammo, Vector3 position, Quaternion rotation)
+    public static WeaponPickup SpawnWorldPickup(InventoryItemData definition, int ammo, Vector3 position, Quaternion rotation,
+        int reserve = -1, string originId = null)
     {
         if (definition == null || definition.ModelPrefab == null) return null;
 
@@ -61,7 +64,7 @@ public class WeaponPickup : MonoBehaviour, IInteractable
         WeaponPickup pickup = dropped.GetComponent<WeaponPickup>();
         if (pickup == null) pickup = dropped.AddComponent<WeaponPickup>();
         pickup.enabled = true;
-        pickup.SetItem(definition, ammo);
+        pickup.SetItem(definition, ammo, reserve, originId);
 
         if (dropped.GetComponentInChildren<Collider>(true) == null)
         {

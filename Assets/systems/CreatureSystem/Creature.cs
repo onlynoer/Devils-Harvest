@@ -7,6 +7,10 @@ using UnityEngine.Playables;
 public class Creature : MonoBehaviour, IDamageable
 {
     public CreatureData creatureData;
+    [Tooltip("Optional death animation, played on the model's own Animator while the body tips over. " +
+             "Works with the monsters' generic clips (e.g. Monster38_Die01).")]
+    public AnimationClip deathClip;
+    private PlayableGraph deathGraph;
 
     [Tooltip("Testing: always apply this secret (index into Creature Data > Secrets). -1 = roll normally.")]
     public int forceSecretIndex = -1;
@@ -18,9 +22,14 @@ public class Creature : MonoBehaviour, IDamageable
     public float MaxHealth { get; private set; }
     public float HealthFraction => MaxHealth > 0f ? currentHealth / MaxHealth : 0f;
     public bool IsAlive => creatureData != null && currentHealth > 0f;
-    /// <summary>Species temperament, or the secret's when one is active.</summary>
-    /// <summary>Seconds the body stays after death before it's removed (set by EnemyBrain for death animations).</summary>
+    /// <summary>Seconds the body stays after death before it's removed (set by EnemyBrain for its own death).</summary>
     public float CorpseDuration { get; set; }
+    /// <summary>
+    /// True when Creature plays the death itself (death clip + fall). False when an EnemyBrain without a death
+    /// clip handles it (its stagger pose + sink).
+    /// </summary>
+    public bool PlaysOwnDeath => deathClip != null || GetComponent<EnemyBrain>() == null;
+    /// <summary>Species temperament, or the secret's when one is active.</summary>
     public CreatureTemperament Temperament =>
         ActiveSecret != null ? ActiveSecret.temperament : creatureData != null ? creatureData.temperament : CreatureTemperament.Passive;
 
@@ -188,7 +197,53 @@ public class Creature : MonoBehaviour, IDamageable
             var drop = Instantiate(creatureData.meatDrop, position, transform.rotation);
             drop.SetYield(creatureData.lootAmount);
         }
-        Destroy(gameObject, CorpseDuration);
+
+        if (!PlaysOwnDeath)
+        {
+            Destroy(gameObject, CorpseDuration); // EnemyBrain animates and sinks the body itself
+            return;
+        }
+
+        foreach (var behaviour in GetComponentsInChildren<MonoBehaviour>())
+        {
+            if (behaviour != this) behaviour.enabled = false;
+        }
+        foreach (var collider in GetComponentsInChildren<Collider>()) collider.enabled = false;
+        StartCoroutine(Fall());
+    }
+
+    private IEnumerator Fall()
+    {
+        var skin = GetComponentInChildren<SkinnedMeshRenderer>();
+        var animator = skin != null && skin.rootBone != null ? skin.rootBone.GetComponentInParent<Animator>() : null;
+        // Imported island monsters have an outer gameplay Animator and an inner model rig.
+        // The death clip paths start at the model, so give only that Animator the pose.
+        foreach (var other in GetComponentsInChildren<Animator>())
+            if (other != animator || deathClip == null) other.enabled = false;
+        float duration = .8f;
+        if (animator != null && deathClip != null)
+        {
+            animator.applyRootMotion = false;
+            deathGraph = PlayableGraph.Create("Creature death");
+            deathGraph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+            var clip = AnimationClipPlayable.Create(deathGraph, deathClip);
+            var output = AnimationPlayableOutput.Create(deathGraph, "Death", animator);
+            output.SetSourcePlayable(clip);
+            duration = Mathf.Clamp(deathClip.length, .52f, 1.15f);
+            clip.SetSpeed(deathClip.length / duration);
+            deathGraph.Play();
+        }
+        // Tip around the grounded root immediately, including clips with a long upright lead-in.
+        var upright = transform.rotation;
+        var fallen = upright * Quaternion.Euler(4f, 0f, 82f);
+        for (float t = 0f; t < .45f; t += Time.deltaTime)
+        {
+            transform.rotation = Quaternion.Slerp(upright, fallen, Mathf.SmoothStep(0f, 1f, t / .45f));
+            yield return null;
+        }
+        transform.rotation = fallen;
+        yield return new WaitForSeconds(duration - .45f);
+        Destroy(gameObject);
     }
 
     private void OnDestroy()

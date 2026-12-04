@@ -6,9 +6,6 @@ Severity: 🔴 broken / visible to players · 🟠 wrong but works around it · 
 
 ## Bugs
 
-- [ ] 🔴 **Sprint does nothing.**
-  - **Problem:** `PlayerMovement` (`Assets/mobs/player/Player Movement Script.cs`, around line 88) computes a local `isSprinting` but never assigns it to the `IsSprinting` property. Sprint never speeds the player up, and animals never use their larger *Sprint Notice Radius*.
-  - **Fix:** add `IsSprinting = isSprinting;` after that line.
 - [ ] 🔴 **Enemies in `DevilsHarvest_Island` probably don't react to the player.**
   - **Problem:** the **Player** field on its `BossAI`, `MonsterAI` and `FireShooterAI` is empty. `BossAI` and `FireShooterAI` stop entirely without it, and `MonsterAI` only wanders.
   - **Fix:** migrate them to `EnemyBrain`, which finds the player itself (see *Planned work*), or assign the field.
@@ -26,7 +23,7 @@ Severity: 🔴 broken / visible to players · 🟠 wrong but works around it · 
 
 ## Content gaps
 
-- [ ] 🟠 **No death animations.** Enemies use the `Stagger` pose and sink into the ground; animals vanish instantly.
+- [ ] 🟠 **Give the new monsters real deaths.** The feedback branch added `Creature ▸ Death Clip`, which plays a generic clip on the model's own Animator and tips the body over. The Island monsters use `Monster38_Die01`. Assign it on `Monster37_Melee` / `Monster38_Shooter` too: with a clip set, it replaces EnemyBrain's stagger-and-sink. Animals without a clip now tip over instead of vanishing.
 - [ ] 🟠 **Animals have no attack, hurt or death clips.** Their animators only have walk/run. An attacking bear or wolf just charges.
 - [ ] 🟠 **No bear or wolf models yet.** Tiger can stand in. Get them from the same pack (ithappy), or build them in Blender from the Tiger.
 - [ ] 🟡 **The animal palette texture is watermarked.** `Assets/mobs/animals/_Shared/Textures/Animal.png` has an "ithappy" watermark (free pack). It could show on large gradient areas of new models. The paid pack has a clean one.

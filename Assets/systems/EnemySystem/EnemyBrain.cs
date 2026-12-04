@@ -908,6 +908,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         if (telegraph != null) telegraph.Hide();
         motor.Halt();
         if (animator != null) animator.speed = 1f;
+        if (creature.PlaysOwnDeath) return; // Creature plays its death clip and tips the body over instead
         PlayState(profile.deathState, .1f, 1f);
         if (motor.Body != null) motor.Body.enabled = false;
         if (profile.corpseDuration > 0f) StartCoroutine(Corpse(profile.corpseDuration));

@@ -281,7 +281,7 @@ public sealed class WeaponSystem : MonoBehaviour
         Quaternion rotation = Quaternion.LookRotation(origin.forward, Vector3.up);
         if (weapon != null) rotation *= Quaternion.Euler(weapon.equippedRotation);
 
-        WeaponPickup.SpawnWorldPickup(definition, item.LoadedAmmo, position, rotation);
+        return WeaponPickup.SpawnWorldPickup(definition, item.LoadedAmmo, position, rotation, item.ReserveAmmo, item.OriginId);
     }
 
     // ---------------------------------------------------------------- Equipped model
