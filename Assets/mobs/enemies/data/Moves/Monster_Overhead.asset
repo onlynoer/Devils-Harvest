@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 032343198fbb2c646b052be73aed1368, type: 3}
+  m_Name: Monster_Overhead
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMove
+  minRange: 0
+  maxRange: 2.5
+  weight: 1.5
+  cooldown: 5
+  minPhase: 0
+  requireLineOfSight: 1
+  animatorState: Slam
+  windupState: 
+  animationSpeed: 0.85
+  crossFade: 0.12
+  windup: 0.25
+  duration: 1.6
+  trackUntil: 0.25
+  interruptible: 1
+  hits:
+  - time: 0.6
+    damage: 16
+    shape: 0
+    radius: 2
+    angle: 360
+    forwardOffset: 1.4
+    knockback: 5
+    knockUp: 1.5
+    cameraShake: 0.2
+  lungeStart: 0
+  lungeEnd: 0
+  lungeSpeed: 0
+  isCharge: 0
+  chargeSpeed: 14
+  chargeTime: 1.2
+  wallStun: 1.5
+  projectilePrefab: {fileID: 0}
+  projectileSpawn: 
+  fireTime: 0
+  projectileCount: 1
+  spreadDegrees: 0
+  projectileSpeed: 15
+  projectileDamage: 10
+  telegraph: 1
+  castCue: 
+  followUp: {fileID: 0}
+  followUpChance: 0.6
+  sound: {fileID: 0}

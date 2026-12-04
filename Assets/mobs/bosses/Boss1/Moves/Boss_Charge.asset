@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 032343198fbb2c646b052be73aed1368, type: 3}
+  m_Name: Boss_Charge
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMove
+  minRange: 6
+  maxRange: 18
+  weight: 3
+  cooldown: 9
+  minPhase: 0
+  requireLineOfSight: 1
+  animatorState: Charge
+  windupState: 
+  animationSpeed: 0.9
+  crossFade: 0.12
+  windup: 1
+  duration: 2.1
+  trackUntil: 0
+  interruptible: 0
+  hits:
+  - time: 0
+    damage: 30
+    shape: 0
+    radius: 1.2
+    angle: 360
+    forwardOffset: 1
+    knockback: 15
+    knockUp: 4
+    cameraShake: 0.7
+  lungeStart: 0
+  lungeEnd: 0
+  lungeSpeed: 0
+  isCharge: 1
+  chargeSpeed: 15
+  chargeTime: 1.3
+  wallStun: 1.8
+  projectilePrefab: {fileID: 0}
+  projectileSpawn: 
+  fireTime: 0
+  projectileCount: 1
+  spreadDegrees: 0
+  projectileSpeed: 15
+  projectileDamage: 10
+  telegraph: 3
+  castCue: 
+  followUp: {fileID: 0}
+  followUpChance: 0.6
+  sound: {fileID: 0}

@@ -1,9 +1,13 @@
 ﻿using UnityEngine;
 
 // A single voice per living creature keeps its footsteps from layering over its calls.
+// Put it on the creature's prefab with an AudioSource assigned to Voice; if it's missing, Creature adds it at spawn.
 [DisallowMultipleComponent]
 public sealed class CreatureAudio : MonoBehaviour
 {
+    [Tooltip("The AudioSource used for calls, steps and attacks. Empty = one is added at spawn.")]
+    [SerializeField] private AudioSource voice;
+
     private static AudioListener listener;
     private static float nextNearbyCall;
     private static float nextHerdCall;
@@ -37,13 +41,18 @@ public sealed class CreatureAudio : MonoBehaviour
             if (brain is Behaviour behaviour && behaviour.enabled) { boss = brain; break; }
         controller = GetComponent<CharacterController>();
         previousPosition = transform.position;
-        source = CreateSource(gameObject);
+        source = voice != null ? Configure(voice) : CreateSource(gameObject);
         nextCall = Time.time + (herdAnimal ? Random.Range(8f, 32f) : Random.Range(2f, 12f));
     }
 
-    private AudioSource CreateSource(GameObject owner)
+#if UNITY_EDITOR
+    private void Reset() => voice = GetComponent<AudioSource>();
+#endif
+
+    private AudioSource CreateSource(GameObject owner) => Configure(owner.AddComponent<AudioSource>());
+
+    private AudioSource Configure(AudioSource voice)
     {
-        AudioSource voice = owner.AddComponent<AudioSource>();
         voice.playOnAwake = false;
         voice.spatialBlend = 1f;
         voice.rolloffMode = AudioRolloffMode.Linear;

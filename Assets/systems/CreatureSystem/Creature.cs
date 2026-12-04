@@ -28,8 +28,12 @@ public class Creature : MonoBehaviour, IDamageable
 
     private float currentHealth;
 
+    // Damage flash uses a property block instead of renderer.material, which would copy every material of every
+    // creature at spawn (extra memory, and the copies can't batch with the originals).
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static MaterialPropertyBlock flashBlock;
     private Renderer[] renderers;
-    private Color[] originalColors;
 
     private Coroutine flashCoroutine;
 
@@ -52,18 +56,17 @@ public class Creature : MonoBehaviour, IDamageable
 
         if (creatureData.call != null)
         {
-            Sounds = gameObject.AddComponent<CreatureAudio>();
+            // Reuse an existing one: a copy of a live creature (e.g. from a spawner) already carries it.
+            Sounds = GetComponent<CreatureAudio>();
+            if (Sounds == null) Sounds = gameObject.AddComponent<CreatureAudio>();
             Sounds.Initialize(creatureData);
         }
 
-        renderers = GetComponentsInChildren<Renderer>();
-
-        originalColors = new Color[renderers.Length];
-
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            originalColors[i] = renderers[i].material.color;
-        }
+        // Only the body: not telegraph lines, particles or a carried gun added later.
+        var bodies = new System.Collections.Generic.List<Renderer>();
+        foreach (Renderer candidate in GetComponentsInChildren<Renderer>())
+            if (candidate is SkinnedMeshRenderer || candidate is MeshRenderer) bodies.Add(candidate);
+        renderers = bodies.ToArray();
 
         Debug.Log(
             creatureData.creatureName +
@@ -145,18 +148,23 @@ public class Creature : MonoBehaviour, IDamageable
 
     IEnumerator DamageFlash()
     {
+        if (flashBlock == null) flashBlock = new MaterialPropertyBlock();
+        flashBlock.Clear();
+        flashBlock.SetColor(ColorId, creatureData.damageFlashColor);
+        flashBlock.SetColor(BaseColorId, creatureData.damageFlashColor);
         for (int i = 0; i < renderers.Length; i++)
         {
-            if (renderers[i] != null) renderers[i].material.color = creatureData.damageFlashColor;
+            if (renderers[i] != null) renderers[i].SetPropertyBlock(flashBlock);
         }
 
         yield return new WaitForSeconds(
             creatureData.damageFlashDuration
         );
 
+        // Clearing the block puts the shared materials' own colours back.
         for (int i = 0; i < renderers.Length; i++)
         {
-            if (renderers[i] != null) renderers[i].material.color = originalColors[i];
+            if (renderers[i] != null) renderers[i].SetPropertyBlock(null);
         }
 
         flashCoroutine = null;
