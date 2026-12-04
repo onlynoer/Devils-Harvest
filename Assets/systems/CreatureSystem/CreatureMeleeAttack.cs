@@ -40,6 +40,7 @@ public sealed class CreatureMeleeAttack : ICreatureAttack
     public bool IsReady => !running && Time.time >= readyAt;
     public bool IsRunning => running;
     public bool Lunging => running && !hasHit;
+    public bool IsRanged => false;
 
     public void Begin(Transform target)
     {

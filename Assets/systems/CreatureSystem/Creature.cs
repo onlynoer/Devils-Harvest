@@ -17,6 +17,8 @@ public class Creature : MonoBehaviour, IDamageable
     public float HealthFraction => MaxHealth > 0f ? currentHealth / MaxHealth : 0f;
     public bool IsAlive => creatureData != null && currentHealth > 0f;
     /// <summary>Species temperament, or the secret's when one is active.</summary>
+    /// <summary>Seconds the body stays after death before it's removed (set by EnemyBrain for death animations).</summary>
+    public float CorpseDuration { get; set; }
     public CreatureTemperament Temperament =>
         ActiveSecret != null ? ActiveSecret.temperament : creatureData != null ? creatureData.temperament : CreatureTemperament.Passive;
 
@@ -175,6 +177,6 @@ public class Creature : MonoBehaviour, IDamageable
             var drop = Instantiate(creatureData.meatDrop, position, transform.rotation);
             drop.SetYield(creatureData.lootAmount);
         }
-        Destroy(gameObject);
+        Destroy(gameObject, CorpseDuration);
     }
 }

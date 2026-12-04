@@ -12,7 +12,8 @@ public sealed class CreatureSecret
     public string label = "Armed";
     [Tooltip("Chance per spawn. 0.01 = 1 in 100.")]
     [Range(0f, 1f)] public float chance = .01f;
-    [Tooltip("How the variant behaves. An armed deer usually stops being skittish.")]
+    [Tooltip("How the variant behaves. With a weapon: Aggressive hunts and shoots on sight, Defensive warns first, " +
+             "Skittish snipes (runs to Min Range, shoots within Max Range), Passive snipes only after being hurt.")]
     public CreatureTemperament temperament = CreatureTemperament.Aggressive;
     [Tooltip("Max health multiplier for this variant.")]
     [Min(.01f)] public float healthMultiplier = 1f;
@@ -39,10 +40,18 @@ public sealed class CreatureSecret
     [Min(0f)] public float aimTime = .5f;
     [Tooltip("Random pause between bursts, seconds.")]
     public Vector2 burstCooldown = new Vector2(1.5f, 3f);
-    [Tooltip("Backs away when the player is closer than this.")]
+    [Tooltip("Backs away when the player is closer than this. Skittish/Passive snipers sprint away to this distance.")]
     [Min(0f)] public float minRange = 4f;
-    [Tooltip("Shoots when the player is within this distance.")]
+    [Tooltip("Shoots when the player is within this distance. Must be larger than Min Range.")]
     [Min(1f)] public float maxRange = 20f;
     [Tooltip("Leaves the weapon as a pickup when killed.")]
     public bool dropWeaponOnDeath = true;
+
+    /// <summary>
+    /// The inspector fills a newly added list entry with zeros instead of the defaults above (0 health, 0 chance,
+    /// Skittish...). An entry where every multiplier and count is still zero has never been edited, so
+    /// CreatureData.OnValidate resets it to the defaults.
+    /// </summary>
+    public bool LooksUninitialized =>
+        healthMultiplier == 0f && mountScale == 0f && burstCount == 0 && shotIntervalMultiplier == 0f && maxRange == 0f;
 }

@@ -78,4 +78,14 @@ public class CreatureData : ScriptableObject
     [Header("Damage Flash")]
     public Color damageFlashColor = Color.red;
     public float damageFlashDuration = 0.15f;
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        if (secrets == null) return;
+        for (int i = 0; i < secrets.Length; i++)
+            if (secrets[i] == null || secrets[i].LooksUninitialized)
+                secrets[i] = new CreatureSecret();
+    }
+#endif
 }

@@ -51,6 +51,7 @@ Handles everything alive that isn't the player: health, damage, death and loot, 
 | **Idle** | Stands still for *Min/Max Idle Time*. | Timer ends → Wander. |
 | **Wander** | Walks to a random point within *Wander Radius* of its spawn point. | Arrives or *Min/Max Walk Time* runs out → Idle. |
 | **Alert** | Defensive only. Stares at the player and plays the **Warning** sound once. | Player comes within *Aggro Radius* or stays past *Alert Patience* → Engage. Player backs off past 1.25 × *Alert Radius* → Idle. |
+| **Skirmish** | Ranged Skittish/Passive animals (snipers, see [Secrets](#secrets-rare-variants)). Keeps at least Min Range away and shoots from within Max Range. | Same as Engage. |
 | **Engage** | Runs at the target until it's in attack range and visible. Backs away if closer than the attack's minimum range. | Attack ready → Attack. Target too far (*Give Up Distance*) or animal too far from home (*Leash Radius*) → Return. |
 | **Attack** | The attack controls the animal (charges, or stands and aims). | The attack finishes → Engage. |
 | **Flee** | Sprints away and picks a clear direction every ~0.4 s, avoiding walls, cliffs and water. | At least *Flee Time* has passed and it's *Flee Distance* away → Idle. |
@@ -104,6 +105,21 @@ An armed animal:
   - It waits **Burst Cooldown** (random between x and y) between bursts and plays the weapon's **Use** sound.
 - **Who its bullets hit:** the player and other creatures, but never the animal that fired them.
 - **Death:** with **Drop Weapon On Death** on, it leaves the gun as a normal pickup with a random amount of ammo.
+
+**How the secret's temperament changes an armed animal:**
+
+| Temperament | Armed behaviour |
+|---|---|
+| Aggressive | Hunts the player on sight, closes to **Max Range** and shoots. |
+| Defensive | Warns first. Shoots if the player comes close, stays too long, or hurts it. |
+| Skittish | **Sniper.** When it notices the player it sprints until they're **Min Range** away, then turns and shoots from within **Max Range**. If the player is out of range or out of sight, it creeps back at a walk. If the player rushes it mid-aim, it abandons the shot and runs. |
+| Passive | Ignores the player. Once hurt, it fights like the Skittish sniper. |
+
+Snipers (state `Skirmish` in `CreatureAI`) still give up past *Give Up Distance* / *Leash Radius*. If they lose their nerve (*Flee Health Fraction*), they only run.
+
+**Common mistakes:**
+- **Sniper with Min Range 0:** a Skittish or Passive armed animal with **Min Range** 0 never runs; it just walks up and shoots. **Max Range** must also be larger than **Min Range**. A console warning points out either problem.
+- **New list entries used to start at zero** (0 health, 0 chance, Skittish). `CreatureData` now resets a fresh entry to the defaults automatically. If an armed animal spawns with 0 health, check **Health Multiplier**.
 
 **Testing a secret:** set **Force Secret Index** on a `Creature` in the scene, for example `0` for the first secret, so that animal always rolls it. Set it back to `-1` when you're done. The console log shows the secret's name when an animal spawns with one, e.g. `Deer [Deer With A Gun] spawned with 100 health.`
 
@@ -162,7 +178,7 @@ All sounds go through the creature data's **Sound Group**, or the **SFX** mixer 
 
 ## Monsters and the boss
 
-These still use their own scripts, which repeat much of the same movement code. They're next in line for the revamp.
+**New enemies use `EnemyBrain` + `EnemyProfile`; see [`systems/EnemySystem/README.md`](../EnemySystem/README.md).** The boss in `N_Testing` already does. The scripts below are the legacy versions, still used in `DevilsHarvest_Island` and `K_Testing`.
 
 | Script | Behaviour |
 |---|---|

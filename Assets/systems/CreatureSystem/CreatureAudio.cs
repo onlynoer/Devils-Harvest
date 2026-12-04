@@ -10,7 +10,7 @@ public sealed class CreatureAudio : MonoBehaviour
     private bool herdAnimal;
     private static float nextNearbyStep;
     private CreatureData data;
-    private BossAI boss;
+    private ICombatBrain boss;
     private AudioSource source;
     private CharacterController controller;
     private Vector3 previousPosition;
@@ -32,7 +32,9 @@ public sealed class CreatureAudio : MonoBehaviour
     {
         data = profile;
         herdAnimal = GetComponent<CreatureAI>() != null;
-        boss = GetComponent<BossAI>();
+        // The enabled fighting brain (an old BossAI may sit disabled next to a new EnemyBrain).
+        foreach (ICombatBrain brain in GetComponents<ICombatBrain>())
+            if (brain is Behaviour behaviour && behaviour.enabled) { boss = brain; break; }
         controller = GetComponent<CharacterController>();
         previousPosition = transform.position;
         source = CreateSource(gameObject);
@@ -106,7 +108,7 @@ public sealed class CreatureAudio : MonoBehaviour
         float range = data.callDistance;
         // The island overrides the boss detection radius. Its first warning must carry that far.
         if (boss != null && clip == data.warning)
-            range = Mathf.Max(range, boss.detectionRange * 1.5f);
+            range = Mathf.Max(range, boss.AlertRange * 1.5f);
         Play(source, clip, .86f, range, 70);
     }
 

@@ -7,12 +7,13 @@ using ithappy.Animals_FREE;
 /// the species' <see cref="CreatureData"/> (temperament, radii, combat). Per-instance settings here cover
 /// wandering and terrain limits.
 ///
-/// States: Idle / Wander (calm), Alert (staring and warning), Flee, Engage (closing in), Attack, Return (going home).
+/// States: Idle / Wander (calm), Alert (staring and warning), Flee, Engage (closing in), Skirmish (keeping its
+/// distance and shooting), Attack, Return (going home).
 /// </summary>
 [RequireComponent(typeof(Creature))]
 public class CreatureAI : MonoBehaviour
 {
-    public enum State { Idle, Wander, Alert, Flee, Engage, Attack, Return }
+    public enum State { Idle, Wander, Alert, Flee, Engage, Attack, Return, Skirmish }
 
     private static readonly List<CreatureAI> Active = new List<CreatureAI>();
     private static readonly float[] EscapeAngles = { 0, 30, -30, 60, -60, 95, -95, 135, -135 };
@@ -50,6 +51,7 @@ public class CreatureAI : MonoBehaviour
     private Transform target;
 
     private State state;
+    private State combatState = State.Engage; // where Attack returns to: Engage or Skirmish
     private float stateTimer;
     private float perceptionTimer;
     private float steerTimer;
@@ -64,10 +66,18 @@ public class CreatureAI : MonoBehaviour
 
     public State CurrentState => state;
     public bool IsFleeing => state == State.Flee;
-    public bool IsEngaged => state == State.Alert || state == State.Engage || state == State.Attack;
+    public bool IsEngaged => state == State.Alert || state == State.Engage || state == State.Attack || state == State.Skirmish;
     /// <summary>Effective temperament: a creature that lost its nerve acts skittish for the rest of its life.</summary>
     public CreatureTemperament Temperament => courageBroken ? CreatureTemperament.Skittish : creature.Temperament;
     public ICreatureAttack Attack => attack;
+
+    /// <summary>
+    /// Skittish/Passive creatures with a ranged attack (e.g. a deer with a gun) don't just run: they keep their
+    /// distance and shoot. One that has lost its nerve only runs.
+    /// </summary>
+    private bool Skirmishes =>
+        attack != null && attack.IsRanged && !courageBroken &&
+        (creature.Temperament == CreatureTemperament.Skittish || creature.Temperament == CreatureTemperament.Passive);
 
     private float NoticeRadius =>
         playerMovement != null && playerMovement.isActiveAndEnabled && playerMovement.IsSprinting
@@ -144,6 +154,7 @@ public class CreatureAI : MonoBehaviour
             case State.Engage: UpdateEngage(); break;
             case State.Attack: UpdateAttack(); break;
             case State.Return: UpdateReturn(); break;
+            case State.Skirmish: UpdateSkirmish(); break;
         }
     }
 
@@ -163,7 +174,9 @@ public class CreatureAI : MonoBehaviour
         switch (Temperament)
         {
             case CreatureTemperament.Skittish:
-                if (distance < NoticeRadius) StartFlee(target.position, true);
+                if (distance >= NoticeRadius) break;
+                if (Skirmishes) StartSkirmish();
+                else StartFlee(target.position, true);
                 break;
 
             case CreatureTemperament.Defensive:
@@ -191,6 +204,13 @@ public class CreatureAI : MonoBehaviour
         {
             courageBroken = true;
             StartFlee(threat, true);
+            return;
+        }
+
+        if (Skirmishes)
+        {
+            if (attacker != null) target = attacker;
+            if (state != State.Skirmish && state != State.Attack) StartSkirmish();
             return;
         }
 
@@ -276,6 +296,7 @@ public class CreatureAI : MonoBehaviour
         if (attack == null || !TargetValid) { StartFlee(target != null ? target.position : transform.position - transform.forward, alertGroup); return; }
         if (state != State.Alert && creature.Sounds != null) creature.Sounds.Signal(data.warning);
         state = State.Engage;
+        combatState = State.Engage;
         if (alertGroup) AlertGroup(true);
     }
 
@@ -312,9 +333,59 @@ public class CreatureAI : MonoBehaviour
         }
     }
 
+    // ------------------------------------------------------------------ Skirmishing (keep away and shoot)
+
+    private void StartSkirmish()
+    {
+        bool wasCalm = state != State.Flee && state != State.Skirmish && state != State.Attack;
+        state = State.Skirmish;
+        combatState = State.Skirmish;
+        if (wasCalm) AlertGroup(false); // the rest of the herd still just runs
+    }
+
+    private void UpdateSkirmish()
+    {
+        if (!TargetValid) { StartReturn(); return; }
+
+        float gap = GapTo(target);
+        if (gap > data.giveUpDistance || FlatDistance(home) > data.leashRadius)
+        {
+            calmUntil = Time.time + data.calmDuration;
+            StartReturn();
+            return;
+        }
+
+        if (gap < attack.MinRange)
+        {
+            RunFrom(target.position); // too close: get to a safe distance first
+        }
+        else if (gap > attack.MaxRange || !canSeeTarget)
+        {
+            MoveTo(target.position, false); // creep back into range / line of sight at a walk
+        }
+        else
+        {
+            Stand(target.position);
+            Face(target.position);
+            if (attack.IsReady)
+            {
+                attack.Begin(target);
+                state = State.Attack;
+            }
+        }
+    }
+
     private void UpdateAttack()
     {
         if (!TargetValid) { StartReturn(); return; }
+
+        // A skirmisher gives up the shot and runs if the player rushes it mid-aim.
+        if (combatState == State.Skirmish && GapTo(target) < attack.MinRange * .6f)
+        {
+            attack.Cancel();
+            state = State.Skirmish;
+            return;
+        }
 
         if (attack.Lunging && GapTo(target) > .2f) MoveTo(target.position, true, false);
         else
@@ -324,7 +395,7 @@ public class CreatureAI : MonoBehaviour
         }
 
         attack.Tick(target);
-        if (!attack.IsRunning) state = State.Engage;
+        if (!attack.IsRunning) state = combatState;
     }
 
     // ------------------------------------------------------------------ Fleeing
@@ -351,6 +422,13 @@ public class CreatureAI : MonoBehaviour
             StartIdle();
             return;
         }
+        RunFrom(danger);
+    }
+
+    /// <summary>Sprints away from a point, re-picking a clear escape direction every ~0.4 s.</summary>
+    private void RunFrom(Vector3 point)
+    {
+        danger = point;
         steerTimer -= Time.deltaTime;
         if (steerTimer <= 0) Steer();
         mover.SetInput(Vector2.up, transform.position + moveDirection, true, false);

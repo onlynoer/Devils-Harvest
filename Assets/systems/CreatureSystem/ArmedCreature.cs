@@ -26,12 +26,21 @@ public sealed class ArmedCreature : MonoBehaviour, ICreatureAttack
     public bool IsReady => !running && Time.time >= readyAt && weapon != null;
     public bool IsRunning => running;
     public bool Lunging => false;
+    public bool IsRanged => true;
 
     public void Setup(CreatureSecret rolledSecret)
     {
         secret = rolledSecret;
         weapon = rolledSecret.weapon;
         ownColliders = GetComponentsInChildren<Collider>(true);
+
+        bool skirmisher = secret.temperament == CreatureTemperament.Skittish || secret.temperament == CreatureTemperament.Passive;
+        if (skirmisher && secret.minRange <= 0f)
+            Debug.LogWarning(name + ": secret '" + secret.label + "' is " + secret.temperament +
+                             " with Min Range 0, so it won't keep its distance. Set Min Range to how close the player may get before it runs.", this);
+        if (secret.maxRange <= secret.minRange)
+            Debug.LogWarning(name + ": secret '" + secret.label + "' Max Range (" + secret.maxRange + ") must be larger than Min Range (" +
+                             secret.minRange + ") or it can never shoot.", this);
         if (weapon == null || weapon.ModelPrefab == null) return;
 
         Transform mount = FindChild(transform, secret.mountBone);
@@ -120,7 +129,12 @@ public sealed class ArmedCreature : MonoBehaviour, ICreatureAttack
         if (shot.TryGetComponent(out Projectile projectile)) projectile.SetDamage(weapon.damage * secret.damageMultiplier);
         if (!shot.TryGetComponent(out ProjectileHit hit)) hit = shot.AddComponent<ProjectileHit>();
         hit.SetOwner(gameObject, ownColliders);
-        if (shot.TryGetComponent(out Rigidbody body)) body.linearVelocity = rotation * Vector3.forward * weapon.projectileSpeed;
+        if (shot.TryGetComponent(out Rigidbody body))
+        {
+            // Fast bullets skip through a thin player capsule between physics steps with discrete detection.
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.linearVelocity = rotation * Vector3.forward * weapon.projectileSpeed;
+        }
 
         SoundEffect sound = weapon.useSound;
         if (voice != null && sound != null && sound.HasClip)

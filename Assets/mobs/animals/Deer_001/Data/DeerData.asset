@@ -21,6 +21,40 @@ MonoBehaviour:
   attackCooldown: 0
   attackDuration: 0
   attackHitDelay: 0
+  attackAnimatorTrigger: Attack
+  temperament: 0
+  noticeRadius: 18
+  sprintNoticeRadius: 28
+  requireLineOfSight: 1
+  turnSpeed: 300
+  alertRadius: 14
+  aggroRadius: 6
+  alertPatience: 4
+  giveUpDistance: 30
+  leashRadius: 45
+  calmDuration: 8
+  fleeHealthFraction: 0
+  retaliateChance: 0
+  groupAlertRadius: 15
+  secrets:
+  - label: Armed W AK47
+    chance: 0.1
+    temperament: 0
+    healthMultiplier: 1
+    weapon: {fileID: 11400000, guid: a912572e242b8874e8640ddba6c55baf, type: 2}
+    mountBone: scull
+    mountOffset: {x: -0.04, y: 0, z: 0.2}
+    mountRotation: {x: 270, y: 0, z: 180}
+    mountScale: 1
+    damageMultiplier: 1
+    spreadDegrees: 2.3
+    burstCount: 3
+    shotIntervalMultiplier: 1
+    aimTime: 5
+    burstCooldown: {x: 2, y: 3}
+    minRange: 12
+    maxRange: 70
+    dropWeaponOnDeath: 0
   soundGroup: {fileID: -4977106688278979857, guid: ca4ef1971e20ed643943dd66e7230c21, type: 2}
   call: {fileID: 8300000, guid: 21db2424a5a635b4f959e59662b8bed6, type: 3}
   step: {fileID: 8300000, guid: 1f6bbb3a28de52b4599a9f41387db71e, type: 3}
