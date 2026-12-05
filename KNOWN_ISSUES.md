@@ -28,7 +28,7 @@ Severity: 🔴 broken / visible to players · 🟠 wrong but works around it · 
 | `weapons/pickups/Ammo Box.prefab`, `systems/Powerups/Prefabs/Powerup - *.prefab`, `UI/Prefabs/EventSystem.prefab` | Plain prefabs. |
 | `Monster37_Melee`, `Monster38_Shooter`, `Monster39_Boss` | The enemies; see the EnemySystem README. |
 
-- [ ] 🟠 **Island and `K_Testing` players and HUDs are still built inside the scene** (base `Mercenary_Swordsman` + scene-added components). The Island player may carry island-only components (trading, offering...), so compare before swapping in `Player.prefab`. Then wire the HUD links above.
+- [ ] 🟡 **Island HUD isn't a prefab yet.** All three scenes now use `Player.prefab`. On the Island it carries 3 Island-only components (`HarvestTrade`, `FirstQuotaDay`, the footstep AudioSource) and keeps its 24,000 m camera far clip. `K_Testing` also uses the `Player HUD` + `Inventory HUD` prefabs. The Island's HUD is one big `UI` object with Island-only parts (the first-offering quota display, pause/settings), so it wasn't swapped for the simpler prefabs. Either prefab it as an "Island UI", or rebuild the shared HUD prefabs from it.
 - [ ] 🟡 **Bare model prefabs.** `Monster37_01`, `Monster38_01`, `bosses/Boss1/Prefab/Monster39_01`, `Mercenary_Swordsman` and `Deer_001` are only models. Always drag in the variants above instead.
 - [ ] 🟡 **Island deer.** The Island has 24 deer. With the deer's gun secret at 10%, a few spawn armed each run; 5 did in testing. Tune the chance in `DeerData ▸ Secrets` if that's too many.
 
