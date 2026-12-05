@@ -1,6 +1,6 @@
 # Creature System
 
-Handles everything alive that isn't the player: health, damage, death and loot, animal AI (wandering, fleeing, warning, hunting, fighting back), creature attacks, rare "secret" spawn variants, and creature sounds. Monsters and the boss also use `Creature` for health, but they still have their own older AI scripts. See [Monsters and the boss](#monsters-and-the-boss).
+Handles everything alive that isn't the player: health, damage, ragdoll deaths and carryable bodies, animal AI (wandering, fleeing, warning, hunting, fighting back), creature attacks, rare "secret" spawn variants, and creature sounds. Monsters and the boss also use `Creature` for health and bodies; their AI is in `systems/EnemySystem`. See [Monsters and the boss](#monsters-and-the-boss).
 
 ## Overview
 
@@ -28,7 +28,10 @@ Handles everything alive that isn't the player: health, damage, death and loot, 
 | Path | Script | What it does |
 |---|---|---|
 | `systems/CreatureSystem/` | `CreatureData.cs` | Species asset: stats, combat, behaviour, secrets, audio, loot, damage flash. |
-| | `Creature.cs` | Health, defense, damage flash, death and loot drop. Rolls secrets. Raises `Damaged` / `Died` events. |
+| | `Creature.cs` | Health, defense, damage flash, death (turns into a ragdoll body). Rolls secrets. Raises `Damaged` / `Died` events. |
+| | `CreatureRagdoll.cs` | Builds a ragdoll from any skeleton at the moment of death. |
+| | `CreatureBody.cs` | On a dead creature: "pick up <name>" into a hotbar slot. Freezes once settled; keeps the newest 40 bodies. |
+| | `CreatureBodyItem.cs` | Hotbar item for a carried body (in `Assets/Resources/Creature Bodies/`): its creature prefab and its meat value. |
 | | `CreatureAI.cs` | Animal brain (state machine). Needs `Creature` and `CreatureMover`. |
 | | `CreatureBehaviourTypes.cs` | `CreatureTemperament` enum and the `ICreatureAttack` interface. |
 | | `CreatureMeleeAttack.cs` | Default attack: charge in, hit if still in reach and in front, recover. |
@@ -148,7 +151,7 @@ Snipers (state `Skirmish` in `CreatureAI`) still give up past *Give Up Distance*
 | Retaliate Chance | 0.05 (angry chicken) | — | — |
 | Group Alert Radius | 8 | 25 | 0 |
 
-4. Fill in the sounds (below) and loot.
+4. Fill in the sounds (below) and its body: **Create ▸ Creatures ▸ Creature Body Item** in `Assets/Resources/Creature Bodies/`, set **Body Prefab** (the creature's prefab) and **Meat**, then assign it to **Creature Data ▸ Body Item**.
 5. Make it a prefab and place it. Its **spawn position is its home**: it wanders around it and returns there.
 
 ### Sounds
@@ -179,7 +182,34 @@ All sounds go through the creature data's **Sound Group**, or the **SFX** mixer 
 
 All monsters and bosses use `EnemyBrain` + `EnemyProfile`; see [`systems/EnemySystem/README.md`](../EnemySystem/README.md). The old `MonsterAI`, `BossAI` and `FireShooterAI` scripts have been removed.
 
-Monsters still use `Creature` + `CreatureData` for health, defense, sounds and loot. A creature with **Death Clip** set plays it on the model's own Animator and tips over when it dies. Without one, enemies use their profile's stagger-and-sink, and animals tip over.
+Monsters still use `Creature` + `CreatureData` for health, defense, sounds and their body.
+
+## Death and bodies
+
+**Everything that dies ragdolls**: animals, monsters and bosses.
+- **Going limp:** its AI, animation and collision capsule switch off, and its skeleton goes limp.
+- **The push:** the body is knocked along the killing blow's direction, and harder hits throw it further.
+- **No setup needed:** the ragdoll is built from the skeleton when the creature dies (`CreatureRagdoll`). It walks down from the hips, groups short bones into pieces and skips fingers, toes, ears and twist helpers. New animals need no ragdoll setup.
+- **Why it's built at death, not in advance:** keeping ~15 physics bodies on every living creature would cost physics time all game.
+- **Settling:** once a body settles, its physics freezes, so a field of bodies costs nothing.
+
+**Bodies replace meat drops:**
+- **Pick up:** look at a body and press Interact to carry it in a hotbar slot, one body per slot. The prompt shows its meat value.
+- **Drop:** the Drop key throws it back out as a ragdoll a few metres ahead.
+- **Deliver:** using the **altar** or opening the **dealer** hands every carried body over and adds its meat to the balance.
+- **The quota HUD and the altar** count carried bodies as meat ("Carried 10").
+- **Saving:** carried bodies are saved with the game (`SaveProgress.carriedBodies`).
+
+| Body item | Creature | Meat |
+|---|---|---|
+| `Deer Body` | Deer (via `DeerData`) | 5 |
+| `Red Devil Body` | Monster37 (via `miniRedDevilData`) | 5 |
+| `Fire Devil Body` | Monster38 (the `Monster38_Shooter` prefab overrides the shared data) | 5 |
+| `Devil Boss Body` | The boss / giant (via `Boss1Data`) | 15 |
+
+**Which body item a creature gives:** **Creature ▸ Body Item** if set, otherwise **Creature Data ▸ Body Item**. The override exists for creatures that share one data asset but look different.
+
+**Picking up an armed animal:** its gun drops as a separate pickup when it dies, so you get the body without the gun strapped on.
 
 ## Rules to keep it maintainable
 - **Don't rename** these scripts, their classes or their serialized fields. The Deer prefab and the scenes reference them by name and GUID. If a rename is unavoidable, add `[FormerlySerializedAs("oldName")]`.
@@ -188,7 +218,7 @@ Monsters still use `Creature` + `CreatureData` for health, defense, sounds and l
 - **New attacks implement `ICreatureAttack`.** Don't add attack code to `CreatureAI`.
 
 ## Known gaps / TODO
-- **Animations:** animals have no attack, hurt or death clips. Death removes the animal instantly.
+- **Animations:** animals have no attack or hurt clips (death is a ragdoll).
 - **Targets:** animals only target the player. Predator vs. prey (wolves hunting deer) needs target selection in `CreatureAI`; `IDamageable` and the attacks already support any target.
 - **Navigation:** there's no NavMesh. Animals steer with short probes, so they can get stuck in concave obstacles or dense forest.
 - **Unknown attackers:** player weapons don't pass a damage source, so an animal hit by a monster's fireball blames the player.

@@ -16,7 +16,17 @@ public sealed class FirstQuotaDay : MonoBehaviour
     public bool Accepting => progress != null && Result == 0 && SecondsLeft > 0;
     public int Remaining => Mathf.Max(0, RequiredMeat - progress.meatOffered);
     public int SecondsLeft => Mathf.CeilToInt(Mathf.Max(0, DaySeconds - progress.firstDayElapsed));
-    public int Carried => progress.meat;
+    /// <summary>Meat on hand: the balance plus what the carried bodies are worth.</summary>
+    public int Carried => progress.meat + (Trade != null ? Trade.CarriedBodyMeat : 0);
+    private HarvestTrade trade;
+    private HarvestTrade Trade
+    {
+        get
+        {
+            if (trade == null) trade = GetComponent<HarvestTrade>();
+            return trade;
+        }
+    }
     public bool ReadyToOffer => Accepting && Remaining > 0 && Carried >= Remaining;
     public float DayFraction => Mathf.Clamp01(progress.firstDayElapsed / DaySeconds);
 
@@ -44,7 +54,7 @@ public sealed class FirstQuotaDay : MonoBehaviour
                 SaveGameService.SaveActive();
             }
         }
-        else if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame && !GetComponent<HarvestTrade>().IsOpen)
+        else if (GameInput.WasPressed(GameAction.ReturnToMenu) && !GetComponent<HarvestTrade>().IsOpen)
         {
             SaveGameService.SaveActive();
             Cursor.lockState = CursorLockMode.None;

@@ -600,7 +600,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: 6fd9b13ed1c75134b9752d8d6a65939c, type: 2}
-  deathClip: {fileID: 7400000, guid: 90bc23073e7bd50468b977dfa0239081, type: 2}
+  bodyItem: {fileID: 11400000, guid: 69780cbb513cc9c4aa6157f41ac8fdcf, type: 2}
   forceSecretIndex: -1
 --- !u!114 &1753234958259247026
 MonoBehaviour:

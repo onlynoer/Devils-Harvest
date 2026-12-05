@@ -14,9 +14,10 @@ GameObject:
   - component: {fileID: 3857419502707787095}
   - component: {fileID: 8471908505839682265}
   - component: {fileID: 1415313648587894301}
+  - component: {fileID: 6156003493022974328}
   m_Layer: 0
   m_Name: MainCamera
-  m_TagString: Untagged
+  m_TagString: MainCamera
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -176,6 +177,37 @@ MonoBehaviour:
   frequency: 24
   kickAngle: 9
   kickRecovery: 9
+--- !u!114 &6156003493022974328
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 259093698685391294}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7872bb7b44bb2e41b7087f6659d9605, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ViewModelSway
+  targets:
+  - {fileID: 6266158697811522870}
+  - {fileID: 7875507232467688064}
+  body: {fileID: 1219237889257671091}
+  bobAmount: {x: 0.012, y: 0.009}
+  bobFrequency: 1.8
+  sprintBob: 1.6
+  sprintFrequency: 1.3
+  bobRoll: 1.2
+  walkSpeed: 0
+  breatheAmount: 0.0035
+  breatheSpeed: 1.4
+  swayPerDegree: 0.0009
+  swayTilt: 0.12
+  maxSway: 0.045
+  swayReturn: 9
+  airLift: 0.02
+  landDip: 0.03
+  whileAiming: 0.15
 --- !u!1 &489614903981032873
 GameObject:
   m_ObjectHideFlags: 0

@@ -6,14 +6,10 @@ Severity: 🔴 broken / visible to players · 🟠 wrong but works around it · 
 
 ## Bugs
 
-- [ ] 🔴 **Monster textures fail to import.**
-  - **Problem:** `Assets/mobs/enemies/Monster37|38/ShaderTexture/Monster3x_01.png` and `Assets/mobs/bosses/Boss1/ShaderTexture/Monster39_01.png` are WebP images with a `.png` extension. Unity can't read them ("File could not be read"), so those monsters render without their texture.
-  - **Fix:** convert them to real PNG/TGA. They're stored in Git LFS.
 - [ ] 🟠 **Animals blame the player for all damage.** Player weapons don't pass a damage source, so an animal hit by a monster's fireball turns on the player. Pass `gameObject` as the source in `WeaponSystem`, `ProjectileHit` and `FistsController`.
 - [ ] 🟠 **Melee goes through walls.** Melee and fist hits aren't blocked by cover (noted in the WeaponSystem README).
 - [ ] 🟡 **`K_Testing` has 2 missing Synty prefabs** (`SM_Env_Bridge_Underside_01`, `SM_Bld_Shop_06`). Synty packs are git-ignored, so the scene breaks for anyone without them locally. Remove them or share the pack.
-- [ ] 🟡 **Camera isn't tagged `MainCamera`** (the `Player` prefab's `MainCamera` is *Untagged*). `Camera.main` returns null. Nothing uses it today, but third-party scripts and future code will.
-- [ ] 🟡 **Input Manager deprecation warning.** *Active Input Handling* is set to **Both**, but the game uses the Input System. Switch to *Input System Package (New)* after checking nothing reads the old `Input.*` API.
+- [ ] 🟡 **Animation pack demo uses the old input.** *Active Input Handling* is now *Input System Package (New)*, and none of the game's code reads the old `Input.*` API. The one exception is `mobs/Animations/DoubleL/Demo/DemoCameraController.cs`, used only by that pack's own `Demo.unity`, whose free-fly camera will now throw errors if you open and play it. Delete the `Demo` folder if nobody uses it.
 - [ ] 🟡 **Rig warnings.** "Copied Avatar Rig Configuration mis-match" (about 1.15 mm on the upper legs) on one of the humanoid imports. Harmless.
 
 ## Prefabs & scenes
@@ -34,28 +30,33 @@ Severity: 🔴 broken / visible to players · 🟠 wrong but works around it · 
 
 ## Content gaps
 
-- [ ] 🟠 **Melee devil death.** `Monster38_Shooter` now plays `Monster38_Die01` on death. `Monster37_Melee` still uses the stagger-and-sink; give it a death clip if one fits its rig.
-- [ ] 🟠 **Animals have no attack, hurt or death clips.** Their animators only have walk/run. An attacking bear or wolf just charges. Animals without a death clip tip over.
+- [ ] 🟠 **Animals have no attack or hurt clips.** Their animators only have walk/run, so an attacking bear or wolf just charges. (Death is a ragdoll for everything now.)
+- [ ] 🟡 **Dropped giant bodies come back normal-size.** The Island's boss is a 4× giant, but its body item re-spawns the normal-size boss prefab when dropped. Store the scale on the carried body if that matters.
+- [ ] 🟡 **Bodies dropped in the world aren't saved.** Carried bodies are saved; ones lying on the ground are gone after a reload (as dropped meat was before).
+- [ ] 🟡 **Old meat-drop leftovers.** `MeatPickup` and the `Venison` prefab are no longer spawned by creatures (bodies replaced them). `MeatPickup` is still used by the playtest suite; delete `Venison` if nothing else needs it.
 - [ ] 🟠 **No bear or wolf models yet.** Tiger can stand in. Get them from the same pack (ithappy), or build them in Blender from the Tiger.
 - [ ] 🟡 **The animal palette texture is watermarked.** `Assets/mobs/animals/_Shared/Textures/Animal.png` has an "ithappy" watermark (free pack). It could show on large gradient areas of new models. The paid pack has a clean one.
-- [ ] 🟡 **`Monster38_AC.controller` is an unused preview chain.** Monster38's other generic clips (Attack01-03, Idle, Run, Walk) are unused, but they can be played the same way as the death clip (on the model's own Animator).
+- [ ] 🟡 **`Monster38_AC.controller` is an unused preview chain.** Monster38's own generic clips (Attack01-03, Die01-03, Idle, Run, Walk) are unused.
 
 ## Enemy / creature system follow-ups
 
 - [ ] 🟠 **Attack telegraphs are thin outlines.** From first person, a circle under you mostly shows its edge. A filled, fading ground decal would read better.
 - [ ] 🟠 **Group balance.** Three melee devils took the player from 100 to 26 HP in about 5 s of standing still. On the Island, the devil (2.2× damage) followed by the giant's charge killed a full-health player. Tune after real playtests.
+
+> **"The giant"** is the Island's boss: the same `Monster39_Boss` prefab as in `N_Testing`, placed at **4× scale** and using `IslandGiantProfile`. The name comes from the feedback branch's playtests.
+
 - [ ] 🟡 **Island NavMesh.**
   - **Settings:** baked with 0.4 m voxels, inside a box around the terrain, with the Water layer excluded.
   - **Size:** a full-detail bake picked up the far ocean and horizon meshes and produced a **181 MB** file. GitHub rejects files over 100 MB, so keep the box and voxel settings.
   - **Re-bake** when the terrain or paths change. Gaps narrower than about 1 m may be closed.
-- [ ] 🟡 **The giant is placed 13 m above the ground.** It drops into place at play start, as it always has. Lower it to the ground in the scene if the drop is ever visible.
+- [ ] 🟡 **The giant (Island boss) is placed 13 m above the ground.** It drops into place at play start, as it always has. Lower it to the ground in the scene if the drop is ever visible.
 - [ ] 🟡 **`K_Testing` has no NavMesh.** Its enemies walk straight at the player. Bake one if that scene is still used.
 - [ ] 🟡 **Jumping doesn't dodge slams.** Hit areas only check ±3.5 m of height (scaled with the enemy).
 - [ ] 🟡 **Animals have no NavMesh pathing.** They steer with short probes and can get stuck in concave obstacles or dense forest.
 
 ## Weapons / player
 
-- [ ] 🟡 **The interact key is hard-coded to E** in `WeaponSystem.HandleKeyboard`, and the prompt text says "E".
+- [ ] 🟡 **Debug key T in `RockfallHazard`.** Drops the rockfall on demand when the hazard's *Allow Test Key* is ticked. Fine for testing; make sure it's unticked in builds. Escape stays hard-wired on purpose (pause/close), and every gameplay key goes through the rebindable `GameInput`.
 - [ ] 🟡 **Player body doesn't animate when attacking.**
 
 ## Planned work

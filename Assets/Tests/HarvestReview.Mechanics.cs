@@ -26,10 +26,11 @@ public sealed partial class HarvestReview
         world.meat = 9;
         yield return Frames(2);
         Check(!quota.ReadyToOffer && !GameObject.Find("Destination bearings"), "9 carried hides directions");
-        var definition = Object.FindObjectsByType<Creature>().First(c => c.creatureData.meatDrop != null).creatureData;
         var here = p.transform.position + p.transform.forward * 2f;
-        here.y = Terrain.activeTerrain.SampleHeight(here) + Terrain.activeTerrain.transform.position.y + .05f;
-        var drop = Instantiate(definition.meatDrop, here, Quaternion.identity);
+        here.y = Terrain.activeTerrain.SampleHeight(here) + Terrain.activeTerrain.transform.position.y + .3f;
+        var drop = new GameObject("Test meat").AddComponent<MeatPickup>();
+        drop.gameObject.AddComponent<SphereCollider>().radius = .3f;
+        drop.transform.position = here;
         drop.SetYield(1);
         yield return Target(drop);
         string expectedPrompt = "[" + GameInput.GetBindingText(GameAction.Interact) + "]";
@@ -200,15 +201,12 @@ public sealed partial class HarvestReview
         }
 
         Check(warning && p.CurrentHealth < health, "ranged windup and projectile hit");
-        int beforeDrop = Object.FindObjectsByType<MeatPickup>().Length;
         Face(hostile.transform.position + Vector3.up);
         hostile.TakeDamage(10000f, cam.transform.forward);
         hostile.TakeDamage(10000f, cam.transform.forward);
         yield return Frames(12);
-        Check(hostile && hostile.deathClip != null && !caster.enabled && !castingCue.activeSelf && Object.FindObjectsByType<MeatPickup>().Length == beforeDrop + 1, "caster plays death clip with one drop and casting stopped");
+        Check(hostile && hostile.IsBody && hostile.GetComponent<CreatureBody>() != null && !caster.enabled && !castingCue.activeSelf, "caster ragdolls into a carryable body and casting stopped");
         yield return Pic("caster-death");
-        yield return new WaitForSeconds(hostile.deathClip.length);
-        Check(!hostile, "caster removed after clip");
         var monster = Object.FindObjectsByType<EnemyBrain>().Single(m => m.name == "Monster37_01");
         yield return Approach(monster.GetComponent<Creature>(), 5);
         health = p.CurrentHealth;
@@ -235,14 +233,11 @@ public sealed partial class HarvestReview
         yield return Approach(prey, 5);
         Face(prey.transform.position + Vector3.up);
         yield return Frames(2);
-        int loot = Object.FindObjectsByType<MeatPickup>().Length;
         prey.TakeDamage(10000f, cam.transform.forward);
         prey.TakeDamage(10000f, cam.transform.forward);
         yield return Frames(7);
-        Check(prey && !prey.GetComponent<CreatureAI>().enabled && Object.FindObjectsByType<MeatPickup>().Length == loot + 1, "one loot drop, AI disabled during visible fall");
+        Check(prey && prey.IsBody && !prey.GetComponent<CreatureAI>().enabled && prey.GetComponent<CreatureBody>() != null, "prey ragdolls into a carryable body, AI disabled");
         yield return Pic("mob-death");
-        yield return Frames(40);
-        Check(!prey, "corpse finished transition");
         var water = Object.FindAnyObjectByType<WaterDeathZone>().GetComponent<BoxCollider>().bounds;
         Stage(water.center.x, water.center.z, water.max.y - .6f);
         for (int f = 0; f < 24 && !p.IsDead; f++)

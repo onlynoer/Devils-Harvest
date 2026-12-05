@@ -72,14 +72,6 @@ public class EnemyProfile : ScriptableObject
     [Tooltip("Seconds after a stagger before it can be staggered again.")]
     [Min(0f)] public float staggerImmunity = 4f;
 
-    [Header("Death")]
-    [Tooltip("Animator state played on death. Empty = none.")]
-    public string deathState = "";
-    [Tooltip("Seconds the body stays before it is removed.")]
-    [Min(0f)] public float corpseDuration = 0f;
-    [Tooltip("Sinks into the ground while the body stays.")]
-    public bool sinkCorpse = true;
-
     [Header("Animator")]
     [Tooltip("Float parameter for the walk/run blend (0 idle, 0.5 walk, 1 run).")]
     public string speedParameter = "Speed";

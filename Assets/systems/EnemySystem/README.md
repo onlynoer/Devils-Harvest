@@ -28,7 +28,7 @@ Enemies still use `Creature` + `CreatureData` (in `systems/CreatureSystem/`) for
 | `PlayerHitFeedback.cs` | Added to the player automatically when a scene loads. On every hit: camera kick away from the blow, plus shake. Heavy hits also get hit-stop. |
 | `CombatFeedback.cs` | `PlayAt(sound, position, pitch)` one-shot SFX, and `HitStop(seconds)`: a short freeze that never fights the pause menu. |
 
-Related: `PlayerMovement.AddKnockback(Vector3)` (`mobs/player/Player Movement Script.cs`), `Creature.CorpseDuration`.
+Related: `PlayerMovement.AddKnockback(Vector3)` (`mobs/player/Player Movement Script.cs`), and death/bodies in the CreatureSystem README.
 
 ## How an enemy thinks
 
@@ -41,7 +41,7 @@ Related: `PlayerMovement.AddKnockback(Vector3)` (`mobs/player/Player Movement Sc
 | **Stagger** | Interrupted: by enough damage (*Poise*) or by charging into a wall. |
 | **PhaseShift** | Entering a new phase, e.g. the enrage roar. Can't be staggered during it. |
 | **Return** | Gave up (*Give Up Distance* / *Leash Radius*). Walks home and ignores the player for 4 s unless hurt. |
-| **Dead** | Plays *Death State*, holds the pose, sinks, and is removed after *Corpse Duration*. |
+| **Dead** | Stops everything. `Creature` turns the body into a ragdoll the player can carry (see the CreatureSystem README). |
 
 **Noticing the player:**
 - It **sees** the player within *Sight Range*, inside its *Sight Angle* (only while calm), with line of sight.
@@ -115,7 +115,7 @@ Each hit is a **Circle** (centred *Forward Offset* in front of the enemy) or a *
 - **Enrage at 50% health:** it roars (`Roar` state, with a big shake), then gets 1.3× faster, does 1.25× damage, recovers 40% sooner, and animates 1.15× faster. Frenzy unlocks.
 - **Stagger:** it takes 70 damage within 4 s to stagger the boss, then it's immune for 10 s. The stagger uses the `Stagger` state.
 - **Heavy footsteps:** small camera shake per stride while it runs near you.
-- **Death:** stagger pose, sinks, removed after 4 s.
+- **Death:** ragdolls, and can be carried as a "Devil Boss" body worth 15 meat.
 
 ## The monsters (ready-to-drag prefabs)
 
@@ -207,6 +207,5 @@ Everything an enemy needs is **already on its prefab**. Nothing is created mid-f
 The playtest suite (`Assets/Tests`, compiled only with the `HARVEST_PLAYTEST` define) finds enemies by name and `EnemyBrain`. Its old-AI-only pressure checks (`HarvestReview.Pressure.cs`, routes `encounter-*` / `passing-*`) were deleted.
 
 ## Known gaps / TODO
-- **Animations:** no real death clip yet. Death uses the stagger pose and sinks.
 - **Telegraph visibility:** it's drawn as outlines. From first person, a circle centred under you mostly shows its edge, so a filled ground decal would read better.
 - **Jumping over slams:** hit areas are checked in 2D (within ±3.5 m height), so jumping doesn't dodge a slam.

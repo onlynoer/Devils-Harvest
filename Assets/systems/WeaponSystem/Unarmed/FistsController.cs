@@ -77,7 +77,7 @@ public sealed class FistsController : MonoBehaviour
 
     private void Update()
     {
-        bool show = weaponSystem == null || weaponSystem.EquippedWeapon == null;
+        bool show = weaponSystem == null || (weaponSystem.EquippedWeapon == null && !weaponSystem.IsHoldingItem);
         FistsVisible = show;
         SetVisible(left, show);
         SetVisible(right, show);

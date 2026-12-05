@@ -21,6 +21,22 @@ MonoBehaviour:
   attackCooldown: 1
   attackDuration: 1.2
   attackHitDelay: 0.5
+  attackAnimatorTrigger: Attack
+  temperament: 0
+  noticeRadius: 18
+  sprintNoticeRadius: 28
+  requireLineOfSight: 1
+  turnSpeed: 300
+  alertRadius: 14
+  aggroRadius: 6
+  alertPatience: 4
+  giveUpDistance: 30
+  leashRadius: 45
+  calmDuration: 8
+  fleeHealthFraction: 0
+  retaliateChance: 0
+  groupAlertRadius: 15
+  secrets: []
   soundGroup: {fileID: -4977106688278979857, guid: ca4ef1971e20ed643943dd66e7230c21, type: 2}
   call: {fileID: 8300000, guid: fdf42d72491937a4bbeac0fcb76894bb, type: 3}
   step: {fileID: 8300000, guid: a237814d296be7a47b6dd3c5fd4073af, type: 3}
@@ -31,7 +47,7 @@ MonoBehaviour:
   callDistance: 24
   stepDistance: 12
   stride: 0.8
+  bodyItem: {fileID: 11400000, guid: dae611008e8d22a4da874517fdc4bda6, type: 2}
   lootAmount: 5
-  meatDrop: {fileID: 7976972406836098625, guid: c21f79de00e5ad448825565c2b805ebc, type: 3}
   damageFlashColor: {r: 1, g: 0, b: 0, a: 1}
   damageFlashDuration: 0.15

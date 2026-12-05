@@ -65,7 +65,7 @@ MonoBehaviour:
   callDistance: 52
   stepDistance: 17
   stride: 0.47
+  bodyItem: {fileID: 11400000, guid: 8ca0d2febcd7f8249b13d05517363ab7, type: 2}
   lootAmount: 5
-  meatDrop: {fileID: 7976972406836098625, guid: c21f79de00e5ad448825565c2b805ebc, type: 3}
   damageFlashColor: {r: 1, g: 0, b: 0, a: 1}
   damageFlashDuration: 0.15

@@ -151,7 +151,6 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
 
         data = creature.creatureData;
         home = transform.position;
-        creature.CorpseDuration = profile.corpseDuration;
 
         motor.WalkSpeed = profile.walkSpeed;
         motor.RunSpeed = profile.runSpeed;
@@ -246,6 +245,20 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
             targetVelocity = Vector3.Lerp(targetVelocity, (position - lastTargetPosition) / deltaTime, .25f);
         lastTargetPosition = position;
         trackingTarget = true;
+    }
+
+    /// <summary>
+    /// Makes this enemy hunt <paramref name="newTarget"/> right now, even a passive one that would wait to be hit
+    /// (used for arena waves and bosses woken by an encounter).
+    /// </summary>
+    public void ForceEngage(Transform newTarget)
+    {
+        if (state == State.Dead || newTarget == null) return;
+        SetTarget(newTarget);
+        lastKnown = newTarget.position;
+        lastSeenTime = Time.time;
+        calmUntil = 0f;
+        if (!IsEngaged) Engage(false);
     }
 
     private void Engage(bool alertAllies)
@@ -914,29 +927,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         if (telegraph != null) telegraph.Hide();
         motor.Halt();
         if (animator != null) animator.speed = 1f;
-        if (creature.PlaysOwnDeath) return; // Creature plays its death clip and tips the body over instead
-        PlayState(profile.deathState, .1f, 1f);
-        if (motor.Body != null) motor.Body.enabled = false;
-        if (profile.corpseDuration > 0f) StartCoroutine(Corpse(profile.corpseDuration));
-    }
-
-    private IEnumerator Corpse(float duration)
-    {
-        // Hold the death pose instead of letting the clip blend back to idle.
-        float hold = Mathf.Min(.9f, duration * .4f);
-        yield return new WaitForSeconds(hold);
-        if (animator != null) animator.speed = 0f;
-        if (!profile.sinkCorpse) yield break;
-
-        float height = motor.Body != null ? motor.Body.height : 2f;
-        yield return new WaitForSeconds(Mathf.Max(0f, duration * .5f - hold));
-        float sinkTime = duration * .5f;
-        float speed = height / Mathf.Max(sinkTime, .01f);
-        for (float t = 0f; t < sinkTime; t += Time.deltaTime)
-        {
-            transform.position += Vector3.down * speed * Time.deltaTime;
-            yield return null;
-        }
+        // Creature turns the body into a ragdoll right after this.
     }
 
     // ------------------------------------------------------------------ Presence

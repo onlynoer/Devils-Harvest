@@ -96,6 +96,7 @@ public sealed class InteractPromptHud : MonoBehaviour
         if (hint)
         {
             string description = target is MeatPickup ? "Dropped meat" :
+                target is CreatureBody body ? body.DisplayName :
                 target is WeaponPickup pickup && pickup.Definition != null ? pickup.Definition.DisplayName :
                 target is AltarOffering ? "Offering altar" : target is DevilDealer ? "Devil Dealer" : "Ammo";
             label.text = description + " nearby  /  Look toward it";

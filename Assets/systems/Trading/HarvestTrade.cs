@@ -30,12 +30,21 @@ public sealed class HarvestTrade : MonoBehaviour
         quota = GetComponent<FirstQuotaDay>();
         if (quota != null) quota.Bind(progress);
         if (progress.dealerWeapons == null) progress.dealerWeapons = new List<DealerWeaponSave>();
+        if (progress.carriedBodies == null) progress.carriedBodies = new List<CarriedBodySave>();
     }
 
     private void Start()
     {
         shop.Bind(this, dealer);
         if (progress.fieldGuns == null) progress.fieldGuns = new List<DealerWeaponSave>();
+        // Back from the Boss Arena: the hotbar came along already (SceneTravel). Only put back what's lying in the
+        // world, and forget guns that were lost over there.
+        if (SceneTravel.ConsumeArrival())
+        {
+            RestoreWorldAfterTrip();
+            SaveGameService.BeforeSave += CaptureInventory;
+            return;
+        }
         var pickups = FindObjectsByType<WeaponPickup>();
         foreach (var saved in progress.fieldGuns)
         {
@@ -49,12 +58,37 @@ public sealed class HarvestTrade : MonoBehaviour
             var saved = Owned(offer);
             if (saved != null) RestoreWeapon(saved, offer.weapon);
         }
+        RestoreBodies();
         int selected = SlotWithOrigin(progress.equippedDealerId);
         if (selected >= 0) weapons.Inventory.Select(selected);
         else if (weapons.Inventory.Count > 0)
             for (int i = 0; i < weapons.Inventory.Capacity; i++)
                 if (weapons.Inventory.GetSlot(i) == null) { weapons.Inventory.Select(i); break; }
         SaveGameService.BeforeSave += CaptureInventory;
+    }
+
+    /// <summary>
+    /// After a trip (the hotbar already came along): hide field guns the player owns, put back guns that were dropped
+    /// on the Island, and mark guns that were carried off but didn't come back as lost.
+    /// </summary>
+    private void RestoreWorldAfterTrip()
+    {
+        var pickups = FindObjectsByType<WeaponPickup>();
+        foreach (var saved in progress.fieldGuns)
+        {
+            var original = System.Array.Find(pickups, pickup => pickup.OriginId == saved.id);
+            if (original != null) original.gameObject.SetActive(false);
+            if (SlotWithOrigin(saved.id) >= 0) continue;
+            if (saved.dropped && original != null && original.Definition is WeaponData definition) RestoreWeapon(saved, definition);
+            else if (!saved.dropped) { saved.dropped = true; saved.hasMagazine = false; } // lost in the arena
+        }
+        foreach (var offer in dealer.stock)
+        {
+            var saved = Owned(offer);
+            if (saved == null || SlotWithOrigin(saved.id) >= 0) continue;
+            if (saved.dropped) RestoreWeapon(saved, offer.weapon);
+            else { saved.dropped = true; saved.hasMagazine = false; } // lost: reclaimable at the counter
+        }
     }
 
     private void RestoreWeapon(DealerWeaponSave saved, WeaponData definition)
@@ -89,9 +123,25 @@ public sealed class HarvestTrade : MonoBehaviour
         return record;
     }
 
+    private void RestoreBodies()
+    {
+        if (progress.carriedBodies.Count == 0) return;
+        var known = Resources.LoadAll<CreatureBodyItem>(CreatureBodyItem.ResourcesFolder);
+        foreach (var saved in progress.carriedBodies)
+        {
+            var item = System.Array.Find(known, k => k.name == saved.item);
+            if (item != null) weapons.Inventory.TryAdd(item, -1, -1, null, saved.slot);
+            else Debug.LogWarning("Saved body '" + saved.item + "' not found in Resources/" + CreatureBodyItem.ResourcesFolder);
+        }
+    }
+
     private void CaptureInventory(SaveProgress saving)
     {
         if (saving != progress) return;
+        progress.carriedBodies.Clear();
+        for (int i = 0; i < weapons.Inventory.Capacity; i++)
+            if (weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body)
+                progress.carriedBodies.Add(new CarriedBodySave { item = body.name, slot = i });
         progress.equippedDealerId = weapons.Inventory.Selected?.OriginId;
         for (int i = 0; i < weapons.Inventory.Capacity; i++)
         {
@@ -136,7 +186,42 @@ public sealed class HarvestTrade : MonoBehaviour
         SaveGameService.SaveActive();
     }
 
-    public int OfferAmount => quota != null && quota.Accepting ? Mathf.Min(Meat, quota.Remaining) : 0;
+    /// <summary>Meat the bodies in the hotbar are worth.</summary>
+    public int CarriedBodyMeat
+    {
+        get
+        {
+            int total = 0;
+            if (weapons == null) return 0; // asked before Awake (FirstQuotaDay runs earlier)
+            for (int i = 0; i < weapons.Inventory.Capacity; i++)
+                if (weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body) total += body.meat;
+            return total;
+        }
+    }
+
+    /// <summary>
+    /// Hands every carried body over (at the altar or the dealer) and adds its meat to the balance.
+    /// Returns the meat gained.
+    /// </summary>
+    public int DeliverBodies()
+    {
+        int gained = 0, bodies = 0;
+        for (int i = 0; i < weapons.Inventory.Capacity; i++)
+        {
+            if (!(weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body)) continue;
+            weapons.Inventory.Remove(i);
+            gained += body.meat;
+            bodies++;
+        }
+        if (bodies == 0) return 0;
+        progress.meat += gained;
+        progress.harvestedItems += gained;
+        SaveGameService.SaveActive();
+        Debug.Log("Delivered " + bodies + " bod" + (bodies == 1 ? "y" : "ies") + " for " + gained + " meat");
+        return gained;
+    }
+
+    public int OfferAmount => quota != null && quota.Accepting ? Mathf.Min(Meat + CarriedBodyMeat, quota.Remaining) : 0;
     public string AltarPrompt => OfferAmount > 0 ? $"offer {OfferAmount} meat" :
         quota != null && quota.Result == 1 ? "Offering accepted. The quota is complete." :
         quota != null && quota.Result == 2 ? "Nightfall. The altar is closed." :
@@ -144,6 +229,7 @@ public sealed class HarvestTrade : MonoBehaviour
 
     public int OfferMeat()
     {
+        DeliverBodies();
         int amount = OfferAmount;
         if (amount <= 0) return 0;
         progress.meat -= amount;
@@ -171,6 +257,7 @@ public sealed class HarvestTrade : MonoBehaviour
     public void Open()
     {
         if (IsOpen || player.IsDead) return;
+        DeliverBodies(); // the dealer takes the bodies first, so the shop shows the new balance
         openedFrame = Time.frameCount;
         IsOpen = true;
         GamePause.OverlayOpened(); // Escape closes the shop instead of opening the pause menu

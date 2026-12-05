@@ -13,7 +13,6 @@ public sealed partial class HarvestReview
         var controller = enemy.GetComponent<CharacterController>();
         var at = controller.bounds.center;
         var id = enemy.name;
-        var oldDrops = Object.FindObjectsByType<MeatPickup>().ToList();
         Debug.Log("TRAIL fight " + id + " at " + at + " from " + p.transform.position);
         yield return Walk(XZ(at) + (XZ(p.transform.position) - XZ(at)).normalized * 7f, 1f);
         Face(controller.bounds.center);
@@ -57,20 +56,18 @@ public sealed partial class HarvestReview
 
         Debug.Log("TRAIL gunfight " + id + " hp=" + (enemy ? Hp(enemy) : 0) + " ammo=" + gun.LoadedAmmo);
         Check(!enemy || Hp(enemy) <= 0, "weapon defeated " + id);
-        var colliders = enemy ? enemy.GetComponentsInChildren<Collider>(true) : Array.Empty<Collider>();
         Check(enemy && !controller.enabled && enemy.GetComponents<MonoBehaviour>().Where(a => a is EnemyBrain).All(a => !a.enabled), id + " movement, attacks and contact disabled at lethal shot");
         yield return Frames(14);
-        Check(enemy && Vector3.Angle(enemy.transform.up, Vector3.up) > 65f, id + " visibly fell before cleanup");
+        var body = enemy ? enemy.GetComponent<CreatureBody>() : null;
+        Check(body != null && enemy.IsBody, id + " became a ragdoll body");
         yield return Pic(routeMode + "-" + id + "-death");
         yield return new WaitForSeconds(1.25f);
-        var drops = Object.FindObjectsByType<MeatPickup>().Where(m => !oldDrops.Contains(m)).ToArray();
-        Check(!enemy && colliders.All(c => !c || !c.enabled) && drops.Length == 1, id + " body and colliders gone, one drop after gun kill");
-        var drop = drops[0];
-        yield return Walk(XZ(drop.transform.position) + (XZ(p.transform.position) - XZ(drop.transform.position)).normalized * 1.45f);
-        yield return Target(drop);
-        int carried = trade.Meat;
+        var at = body.GetComponentInChildren<Rigidbody>() ? body.GetComponentInChildren<Rigidbody>().position : body.transform.position;
+        yield return Walk(XZ(at) + (XZ(p.transform.position) - XZ(at)).normalized * 1.45f);
+        yield return Target(body);
+        int carried = trade.CarriedBodyMeat;
         yield return Press(Key.E);
-        Check(!drop && trade.Meat == carried + 5, "five meat collected after " + id + " cleanup");
+        Check(!body && trade.CarriedBodyMeat == carried + 5, "picked up " + id + "'s body (worth five meat)");
     }
 
     static IEnumerator IslandTrail()
