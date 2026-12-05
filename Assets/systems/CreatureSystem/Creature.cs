@@ -119,12 +119,6 @@ public class Creature : MonoBehaviour, IDamageable
         );
 
         currentHealth -= actualDamage;
-        MonsterAI monsterAI = GetComponent<MonsterAI>();
-        if (monsterAI != null)
-        {
-            monsterAI.Provoke();
-        }
-        if (currentHealth > 0f && actualDamage > 0f && TryGetComponent(out BossAI boss)) boss.AlertToHit();
         currentHealth = Mathf.Max(currentHealth, 0f);
 
         Debug.Log(

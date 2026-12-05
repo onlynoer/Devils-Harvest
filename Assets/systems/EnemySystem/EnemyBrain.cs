@@ -97,7 +97,12 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
     public float AlertRange => profile != null ? profile.sightRange : 0f;
 
     private float Tempo => phaseData != null ? phaseData.animationSpeedMultiplier : 1f;
-    private float DamageMultiplier => phaseData != null ? phaseData.damageMultiplier : 1f;
+    private float DamageMultiplier => profile.damageMultiplier * (phaseData != null ? phaseData.damageMultiplier : 1f);
+    /// <summary>
+    /// The enemy's scale. Move ranges, hit areas, telegraphs and lunge/charge distances are authored for scale 1
+    /// and grow with it, so a 4x giant reaches and smashes like a giant with the same moves.
+    /// </summary>
+    private float Size => Mathf.Max(.01f, transform.lossyScale.x);
     private float RecoveryMultiplier => phaseData != null ? phaseData.recoveryMultiplier : 1f;
     private bool TargetAlive => target != null && (targetHealth == null || targetHealth.IsAlive);
 
@@ -415,7 +420,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         if (baseDirection.sqrMagnitude < .01f) baseDirection = Flat(transform.position - target.position);
         float offset = (index - (count - 1) * .5f) * profile.surroundSpacing;
         Vector3 slot = Quaternion.Euler(0f, offset, 0f) * baseDirection.normalized;
-        float distance = EngageRange() * .8f + motor.Body.radius + .4f;
+        float distance = EngageRange() * .8f + motor.Body.radius * Size + .4f;
         return target.position + slot * distance;
     }
 
@@ -428,7 +433,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         Vector3 from = Flat(transform.position - target.position);
         if (from.sqrMagnitude < .01f) from = -transform.forward;
         from.Normalize();
-        float distance = radius + motor.Body.radius + .4f;
+        float distance = radius + motor.Body.radius * Size + .4f;
         Vector3 aim = CreatureAI.AimPoint(target);
 
         for (int i = 0; i < 9; i++)
@@ -438,7 +443,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
             if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, NavMesh.AllAreas)) candidate = hit.position;
             else if (!HasGround(candidate)) continue;
 
-            Vector3 eye = candidate + Vector3.up * motor.Body.height * .7f;
+            Vector3 eye = candidate + Vector3.up * motor.Body.height * Size * .7f;
             if (Physics.Linecast(eye, aim, out RaycastHit block, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                 block.transform != target && !block.transform.IsChildOf(target) && !block.transform.IsChildOf(transform)) continue;
 
@@ -490,7 +495,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
             if (candidate == null || candidate.minPhase > phase || candidate.minRange > .5f) continue;
             best = Mathf.Min(best, candidate.maxRange);
         }
-        return best < float.MaxValue ? best * .85f : 2f;
+        return (best < float.MaxValue ? best * .85f : 2f) * Size;
     }
 
     private EnemyMove PickMove(float gap)
@@ -503,7 +508,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
             if (readyAt.TryGetValue(candidate, out float ready) && Time.time < ready) continue;
             if (GroupReady.TryGetValue(candidate, out float groupReady) && Time.time < groupReady) continue;
             if (!AttackSlotFree(candidate)) continue;
-            if (gap < candidate.minRange || gap > candidate.maxRange) continue;
+            if (gap < candidate.minRange * Size || gap > candidate.maxRange * Size) continue;
             if (candidate.requireLineOfSight && !canSee) continue;
             Candidates.Add(candidate);
             total += candidate.weight;
@@ -576,7 +581,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         else
         {
             if (move.lungeSpeed > 0f && moveTime >= move.lungeStart && moveTime < move.lungeEnd)
-                motor.MoveDirection(transform.forward, move.lungeSpeed, keepFacing: true);
+                motor.MoveDirection(transform.forward, move.lungeSpeed * Size, keepFacing: true);
             else motor.Stop();
 
             while (move != null && hitIndex < move.hits.Length && moveTime >= move.hits[hitIndex].time)
@@ -605,7 +610,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
             return;
         }
 
-        motor.Dash(chargeDirection, move.chargeSpeed);
+        motor.Dash(chargeDirection, move.chargeSpeed * Size);
         motor.Face(transform.position + chargeDirection);
 
         if (ApplyHit(move.hits[0], false) > 0)
@@ -654,7 +659,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
             finished.followUp.minPhase <= phase && Random.value < finished.followUpChance)
         {
             float gap = GapTo(target);
-            if (gap >= finished.followUp.minRange && gap <= finished.followUp.maxRange + .5f)
+            if (gap >= finished.followUp.minRange * Size && gap <= (finished.followUp.maxRange + .5f) * Size)
             {
                 StartMove(finished.followUp);
                 return;
@@ -671,9 +676,10 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
     private int ApplyHit(EnemyHit hit, bool shakeEvenOnMiss)
     {
         Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-        Vector3 center = transform.position + forward * hit.forwardOffset;
+        float hitOffset = hit.forwardOffset * Size, radius = hit.radius * Size;
+        Vector3 center = transform.position + forward * hitOffset;
         bool circle = hit.shape == EnemyMove.HitShape.Circle;
-        float reach = circle ? hit.radius : hit.forwardOffset + hit.radius;
+        float reach = circle ? radius : hitOffset + radius;
         Vector3 query = (circle ? center : transform.position) + Vector3.up;
 
         struck.Clear();
@@ -688,12 +694,12 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
 
             Bounds bounds = other.bounds;
             Vector3 point = bounds.center;
-            if (Mathf.Abs(point.y - query.y) > 3.5f) continue;
+            if (Mathf.Abs(point.y - query.y) > 3.5f * Size) continue;
             float bodyRadius = Mathf.Min(bounds.extents.x, bounds.extents.z);
 
             if (circle)
             {
-                if (Flat(point - center).magnitude - bodyRadius > hit.radius) continue;
+                if (Flat(point - center).magnitude - bodyRadius > radius) continue;
             }
             else
             {
@@ -792,19 +798,19 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         switch (attack.telegraph)
         {
             case EnemyMove.TelegraphShape.Circle:
-                at = transform.position + forward * hit.forwardOffset;
-                size = hit.radius;
+                at = transform.position + forward * hit.forwardOffset * Size;
+                size = hit.radius * Size;
                 width = 0f;
                 break;
             case EnemyMove.TelegraphShape.Cone:
                 at = transform.position;
-                size = hit.forwardOffset + hit.radius;
+                size = (hit.forwardOffset + hit.radius) * Size;
                 width = hit.angle;
                 break;
             default: // Lane
                 at = transform.position;
-                size = attack.chargeSpeed * motor.SpeedMultiplier * attack.chargeTime / Tempo;
-                width = hit.radius * 2f;
+                size = attack.chargeSpeed * Size * motor.SpeedMultiplier * attack.chargeTime / Tempo;
+                width = hit.radius * 2f * Size;
                 break;
         }
     }

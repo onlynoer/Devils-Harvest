@@ -36,7 +36,6 @@ Handles everything alive that isn't the player: health, damage, death and loot, 
 | | `ArmedCreature.cs` | Added at runtime for secrets with a weapon: shows the gun, shoots bursts, drops it on death. |
 | | `IDamageable.cs` | `IDamageable` interface and `DamageInfo` (amount, direction, source). |
 | | `CreatureAudio.cs` | Added automatically when the data has a **Call** clip. Calls, footsteps, warnings, hurt and death sounds. |
-| | `MonsterAI.cs`, `BossAI.cs`, `FireShooterAI.cs` | Older enemy AI (see below). |
 | | `EnemyFireballHit.cs` | Fireball projectile: damages the creature or player it hits. |
 | `mobs/animals/_Shared/Scripts/` | `CreatureMover.cs` | Third-party (ithappy) mover, with one addition: `SyncFacing()`. |
 | `mobs/animals/<Species>/` | prefabs, animators, `Data/` | Per-species models and assets. |
@@ -178,15 +177,9 @@ All sounds go through the creature data's **Sound Group**, or the **SFX** mixer 
 
 ## Monsters and the boss
 
-**New enemies use `EnemyBrain` + `EnemyProfile`; see [`systems/EnemySystem/README.md`](../EnemySystem/README.md).** The boss in `N_Testing` already does. The scripts below are the legacy versions, still used in `DevilsHarvest_Island` and `K_Testing`.
+All monsters and bosses use `EnemyBrain` + `EnemyProfile`; see [`systems/EnemySystem/README.md`](../EnemySystem/README.md). The old `MonsterAI`, `BossAI` and `FireShooterAI` scripts have been removed.
 
-| Script | Behaviour |
-|---|---|
-| `MonsterAI` | Wanders. Becomes aggressive only when hurt (`Provoke`), chases and melees, and gives up past *Lose Target Range*. |
-| `BossAI` | Wanders. Chases and melees within *Detection Range* and plays the warning sound. `IsEngaged` silences its idle calls. |
-| `FireShooterAI` | Keeps its distance, strafes, and shoots fireballs after a visible wind-up. Casts are spaced out across all shooters. |
-
-They move the CharacterController themselves, use an Animator with `Speed` (float) and `IsAttacking` (bool), and damage the player through `Player.TakeDamage`.
+Monsters still use `Creature` + `CreatureData` for health, defense, sounds and loot. A creature with **Death Clip** set plays it on the model's own Animator and tips over when it dies. Without one, enemies use their profile's stagger-and-sink, and animals tip over.
 
 ## Rules to keep it maintainable
 - **Don't rename** these scripts, their classes or their serialized fields. The Deer prefab and the scenes reference them by name and GUID. If a rename is unavoidable, add `[FormerlySerializedAs("oldName")]`.

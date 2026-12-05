@@ -496,8 +496,6 @@ public sealed partial class HarvestReview : MonoBehaviour
         yield return Press(Key.E);
         Check(gun.LoadedAmmo == 30 && gun.Inventory.Selected.ReserveAmmo == 120, "beach AK 30 / 120");
         if (routeMode == "magazines") { yield return MagazineCases(); yield break; }
-        if (routeMode.StartsWith("encounter-")) { yield return EncounterPressure(); yield break; }
-        if (routeMode.StartsWith("passing-")) { yield return PassingHostile(routeMode.Substring(8)); yield break; }
         if (routeMode.StartsWith("coast-"))
         {
             yield return CoastalTrailCircuit();

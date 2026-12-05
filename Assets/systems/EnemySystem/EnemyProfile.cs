@@ -45,6 +45,8 @@ public class EnemyProfile : ScriptableObject
     public Vector2 wanderTime = new Vector2(3f, 7f);
 
     [Header("Fighting")]
+    [Tooltip("Multiplies the damage of every move (melee hits and projectiles), e.g. a tougher variant of the same monster.")]
+    [Min(0f)] public float damageMultiplier = 1f;
     [Tooltip("Random pause after each move before picking the next one (seconds, min/max).")]
     public Vector2 timeBetweenMoves = new Vector2(.5f, 1.2f);
     [Tooltip("Gap it tries to keep (min/max). 0/0 = close in to the range of its moves (melee).")]

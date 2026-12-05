@@ -181,14 +181,15 @@ public sealed partial class HarvestReview
         world.firstDayElapsed = 479.95f;
         yield return Frames(5);
         Check(world.firstQuotaResult == 2 && !quota.ReadyToOffer, "end of day closes offering");
-        var caster = Object.FindObjectsByType<FireShooterAI>().Single(c => c.name == "Monster38_01");
+        var caster = Object.FindObjectsByType<EnemyBrain>().Single(c => c.name == "Monster38_01");
+        var castingCue = caster.transform.Find("FireballSpawn/Ember forming").gameObject;
         var hostile = caster.GetComponent<Creature>();
         yield return Approach(hostile, 7);
         float health = p.CurrentHealth;
         bool warning = false;
         for (int f = 0; f < 220 && p.CurrentHealth == health; f++)
         {
-            if (caster.castingCue.activeSelf && !warning)
+            if (castingCue.activeSelf && !warning)
             {
                 warning = true;
                 Face(caster.transform.position + Vector3.up);
@@ -204,17 +205,17 @@ public sealed partial class HarvestReview
         hostile.TakeDamage(10000f, cam.transform.forward);
         hostile.TakeDamage(10000f, cam.transform.forward);
         yield return Frames(12);
-        Check(hostile && hostile.deathClip != null && !caster.enabled && !caster.castingCue.activeSelf && Object.FindObjectsByType<MeatPickup>().Length == beforeDrop + 1, "caster plays death clip with one drop and casting stopped");
+        Check(hostile && hostile.deathClip != null && !caster.enabled && !castingCue.activeSelf && Object.FindObjectsByType<MeatPickup>().Length == beforeDrop + 1, "caster plays death clip with one drop and casting stopped");
         yield return Pic("caster-death");
         yield return new WaitForSeconds(hostile.deathClip.length);
         Check(!hostile, "caster removed after clip");
-        var monster = Object.FindAnyObjectByType<MonsterAI>();
+        var monster = Object.FindObjectsByType<EnemyBrain>().Single(m => m.name == "Monster37_01");
         yield return Approach(monster.GetComponent<Creature>(), 5);
         health = p.CurrentHealth;
         for (int f = 0; f < 220 && p.CurrentHealth == health; f++)
             yield return null;
         Check(p.CurrentHealth < health, "melee monster detected, pursued and hit");
-        var boss = Object.FindAnyObjectByType<BossAI>();
+        var boss = Object.FindObjectsByType<EnemyBrain>().Single(b => b.name == "Monster39_01");
         int rifle = trade.FindSlot(trade.dealer.stock[2].weapon);
         yield return Press((Key)((int)Key.Digit1 + rifle));
         MouseButtons(true, false);

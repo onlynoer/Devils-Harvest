@@ -128,6 +128,20 @@ Each hit is a **Circle** (centred *Forward Offset* in front of the enemy) or a *
 - **Variants, not edits:** these are **variants** of `Monster37_01` / `Monster38_01`, which are left untouched. The scene copies of those originals in `DevilsHarvest_Island` and `K_Testing` add their own Animator, CharacterController and Creature. Putting those components on the originals would give those copies two of each.
 - **What each variant contains:** Animator (`MonsterAnimator` + the model's avatar), CharacterController, Creature (`miniRedDevilData`), EnemyMotor and EnemyBrain.
 
+### Island versions
+`DevilsHarvest_Island` uses the same prefabs with island-tuned profiles (scene overrides on `EnemyBrain ▸ Profile`). The values are carried over from the old playtested AI:
+
+| Island enemy | Prefab | Profile | Notes |
+|---|---|---|---|
+| `Monster39_01` (the giant) | `Monster39_Boss` at **4× scale** | `Boss1/IslandGiantProfile` | Sees you from 56 m, runs at 10.5 m/s, 1.4× damage, heavy footstep shake. Uses `Giant_Charge` instead of the normal charge; at 4× that's a 24 m/s rush down a 29 m lane. |
+| `Monster37_01` | `Monster37_Melee` | `data/Island/IslandMeleeProfile` | **Attacks on sight** (17 m), as playtested. 2.2× damage, runs at 9 m/s, and `Monster_Pounce_Long` lunges from up to 9 m. |
+| `Monster38_01` | `Monster38_Shooter` | `data/Island/IslandShooterProfile` | Keeps 8–17 m away, 2× damage. `Monster_Fireball_Long` reaches 19 m. |
+| `Shelter sentinel` | `Monster38_Shooter` | `data/Island/IslandSentinelProfile` | Guards its post: 11 m leash, barely wanders. |
+
+### Size and damage scaling
+- **Scaled enemies:** an enemy's scale multiplies its move ranges, hit areas, telegraphs, and lunge and charge speeds. Moves are authored at scale 1, so a 4× giant reaches and smashes like a giant without separate moves. Movement speeds come from the profile and are **not** scaled; tune them there.
+- **Damage Multiplier** (EnemyProfile) multiplies every move's damage, so a tougher variant can reuse the same moves.
+
 ### Group behaviour options (EnemyProfile)
 - **Engage On Sight** off = passive until hurt. A passive enemy only answers alerts from enemies with the **same profile**, so hitting one devil brings its pack, but a shooter spotting you doesn't.
 - **Surround Spacing**: melee groups take slots this many degrees apart around the target, and drift into them while waiting.
@@ -188,9 +202,9 @@ Everything an enemy needs is **already on its prefab**. Nothing is created mid-f
 - **New attack styles** go in `EnemyMove` and `EnemyBrain.UpdateMove`, not in per-enemy scripts.
 
 ## Legacy scripts
-`BossAI`, `MonsterAI` and `FireShooterAI` (in `systems/CreatureSystem/`) still work, and are still used in `DevilsHarvest_Island` and `K_Testing`. They'll be replaced scene by scene.
+`BossAI`, `MonsterAI` and `FireShooterAI` have been **removed**. Every enemy now uses `EnemyBrain`.
 
-In `DevilsHarvest_Island`, the **Player** field on all three is empty. `BossAI` and `FireShooterAI` do nothing without it, and `MonsterAI` only wanders. `EnemyBrain` finds the player by itself.
+The playtest suite (`Assets/Tests`, compiled only with the `HARVEST_PLAYTEST` define) finds enemies by name and `EnemyBrain`. Its old-AI-only pressure checks (`HarvestReview.Pressure.cs`, routes `encounter-*` / `passing-*`) were deleted.
 
 ## Known gaps / TODO
 - **Animations:** no real death clip yet. Death uses the stagger pose and sinks.
