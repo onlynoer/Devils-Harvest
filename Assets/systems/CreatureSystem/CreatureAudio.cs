@@ -1,16 +1,20 @@
 ﻿using UnityEngine;
 
 // A single voice per living creature keeps its footsteps from layering over its calls.
+// Put it on the creature's prefab with an AudioSource assigned to Voice; if it's missing, Creature adds it at spawn.
 [DisallowMultipleComponent]
 public sealed class CreatureAudio : MonoBehaviour
 {
+    [Tooltip("The AudioSource used for calls, steps and attacks. Empty = one is added at spawn.")]
+    [SerializeField] private AudioSource voice;
+
     private static AudioListener listener;
     private static float nextNearbyCall;
     private static float nextHerdCall;
     private bool herdAnimal;
     private static float nextNearbyStep;
     private CreatureData data;
-    private BossAI boss;
+    private ICombatBrain boss;
     private AudioSource source;
     private CharacterController controller;
     private Vector3 previousPosition;
@@ -32,16 +36,23 @@ public sealed class CreatureAudio : MonoBehaviour
     {
         data = profile;
         herdAnimal = GetComponent<CreatureAI>() != null;
-        boss = GetComponent<BossAI>();
+        // The enabled fighting brain (an old BossAI may sit disabled next to a new EnemyBrain).
+        foreach (ICombatBrain brain in GetComponents<ICombatBrain>())
+            if (brain is Behaviour behaviour && behaviour.enabled) { boss = brain; break; }
         controller = GetComponent<CharacterController>();
         previousPosition = transform.position;
-        source = CreateSource(gameObject);
+        source = voice != null ? Configure(voice) : CreateSource(gameObject);
         nextCall = Time.time + (herdAnimal ? Random.Range(8f, 32f) : Random.Range(2f, 12f));
     }
 
-    private AudioSource CreateSource(GameObject owner)
+#if UNITY_EDITOR
+    private void Reset() => voice = GetComponent<AudioSource>();
+#endif
+
+    private AudioSource CreateSource(GameObject owner) => Configure(owner.AddComponent<AudioSource>());
+
+    private AudioSource Configure(AudioSource voice)
     {
-        AudioSource voice = owner.AddComponent<AudioSource>();
         voice.playOnAwake = false;
         voice.spatialBlend = 1f;
         voice.rolloffMode = AudioRolloffMode.Linear;
@@ -60,7 +71,7 @@ public sealed class CreatureAudio : MonoBehaviour
         previousPosition = transform.position;
         delta.y = 0f;
         if (listener == null || !listener.isActiveAndEnabled)
-            listener = FindFirstObjectByType<AudioListener>();
+            listener = FindAnyObjectByType<AudioListener>();
         if (listener == null) return;
 
         float distanceSquared = (transform.position - listener.transform.position).sqrMagnitude;
@@ -106,7 +117,7 @@ public sealed class CreatureAudio : MonoBehaviour
         float range = data.callDistance;
         // The island overrides the boss detection radius. Its first warning must carry that far.
         if (boss != null && clip == data.warning)
-            range = Mathf.Max(range, boss.detectionRange * 1.5f);
+            range = Mathf.Max(range, boss.AlertRange * 1.5f);
         Play(source, clip, .86f, range, 70);
     }
 

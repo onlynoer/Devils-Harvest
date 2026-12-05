@@ -14,17 +14,57 @@ public sealed class InteractPromptHud : MonoBehaviour
     [SerializeField] private TMP_Text label;
 
     [Header("Text")]
-    [Tooltip("{0} is replaced by the action, e.g. 'pick up AK47'.")]
-    [SerializeField] private string promptFormat = "Press E to {0}";
     [SerializeField] private Color availableColor = Color.white;
     [Tooltip("Color when the action isn't possible right now (inventory full, ammo full...).")]
     [SerializeField] private Color blockedColor = new Color(1f, .62f, .5f);
 
     private string lastAction;
+    private string binding;
+    private bool lastNearby;
+    private RectTransform holdBar, filled;
+
+    private void SetHoldBar(bool visible,float progress)
+    {
+        if (visible && holdBar == null)
+        {
+            holdBar = (RectTransform)new GameObject("Offering hold", typeof(RectTransform)).transform;
+            holdBar.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout = true;
+            holdBar.SetParent(panel.transform, false);
+            holdBar.anchorMin = holdBar.anchorMax = new Vector2(.5f,0f);
+            holdBar.sizeDelta = new Vector2(210,7);
+            holdBar.anchoredPosition = new Vector2(0,-5);
+            var track = holdBar.gameObject.AddComponent<UnityEngine.UI.Image>();
+            track.color = new Color(.16f,.08f,.09f,.96f);
+            track.raycastTarget = false;
+            filled = (RectTransform)new GameObject("Progress",typeof(RectTransform)).transform;
+            filled.SetParent(holdBar,false);
+            filled.anchorMin = Vector2.zero;
+            filled.offsetMin = filled.offsetMax = Vector2.zero;
+            var ink = filled.gameObject.AddComponent<UnityEngine.UI.Image>();
+            ink.color = new Color(1,.65f,.31f);
+            ink.raycastTarget = false;
+        }
+        if (holdBar == null) return;
+        holdBar.gameObject.SetActive(visible);
+        if (visible) filled.anchorMax = new Vector2(progress,1);
+    }
+
+    private void OnEnable()
+    {
+        RefreshBinding();
+        GameInput.BindingsChanged += RefreshBinding;
+    }
+
+    private void RefreshBinding()
+    {
+        binding = GameInput.GetBindingText(GameAction.Interact);
+        lastAction = null;
+    }
     private bool lastCanInteract;
 
     private void OnDisable()
     {
+        GameInput.BindingsChanged -= RefreshBinding;
         if (panel != null) panel.SetActive(false);
         lastAction = null;
     }
@@ -32,8 +72,14 @@ public sealed class InteractPromptHud : MonoBehaviour
     private void LateUpdate()
     {
         IInteractable target = weaponSystem != null && weaponSystem.isActiveAndEnabled ? weaponSystem.CurrentInteractable : null;
-        string action = target != null ? target.GetPrompt(weaponSystem) : null;
+        bool hint = target == null;
+        if (hint && weaponSystem != null && weaponSystem.isActiveAndEnabled) target = weaponSystem.NearbyInteraction;
+        if (!(target is Behaviour component) || component == null || !component.isActiveAndEnabled || !GameInput.GameplayEnabled)
+            target = null;
+        string action = target?.GetPrompt(weaponSystem);
 
+        var altar = !hint ? target as AltarOffering : null;
+        SetHoldBar(altar != null && altar.CanInteract(weaponSystem),altar != null ? altar.Progress : 0);
         bool show = !string.IsNullOrEmpty(action);
         if (panel != null && panel.activeSelf != show) panel.SetActive(show);
         if (!show || label == null)
@@ -43,10 +89,19 @@ public sealed class InteractPromptHud : MonoBehaviour
         }
 
         bool canInteract = target.CanInteract(weaponSystem);
-        if (ReferenceEquals(action, lastAction) && canInteract == lastCanInteract) return;
+        if (action == lastAction && canInteract == lastCanInteract && hint == lastNearby) return;
+        lastNearby = hint;
         lastAction = action;
         lastCanInteract = canInteract;
-        label.text = canInteract ? string.Format(promptFormat, action) : action;
+        if (hint)
+        {
+            string description = target is MeatPickup ? "Dropped meat" :
+                target is WeaponPickup pickup && pickup.Definition != null ? pickup.Definition.DisplayName :
+                target is AltarOffering ? "Offering altar" : target is DevilDealer ? "Devil Dealer" : "Ammo";
+            label.text = description + " nearby  /  Look toward it";
+        }
+        else if (altar != null && canInteract) label.text = $"Hold [{binding}] to {action}";
+        else label.text = canInteract ? "[" + binding + "]  " + action : action;
         label.color = canInteract ? availableColor : blockedColor;
     }
 }

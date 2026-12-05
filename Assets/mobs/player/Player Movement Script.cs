@@ -15,16 +15,37 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private AudioSource footfall;
     private float stepTravel;
     private Animator animator;
+    private WeaponSystem weapons;
     private PlayerPowerups powerups;
     private Vector3 velocity;
 
     private bool isGrounded;
     private Vector3 groundNormal = Vector3.up;
 
+    [Header("Knockback")]
+    [Tooltip("How fast a shove from a hit dies down (m/s per second).")]
+    [SerializeField] private float knockbackDrag = 18f;
+    private Vector3 knockback;
+
+    /// <summary>
+    /// Shoves the player, e.g. from a boss hit. Horizontal part slides them and fades out; a positive y pops them
+    /// into the air.
+    /// </summary>
+    public void AddKnockback(Vector3 impulse)
+    {
+        knockback += new Vector3(impulse.x, 0f, impulse.z);
+        if (impulse.y > 0f)
+        {
+            velocity.y = Mathf.Max(velocity.y, impulse.y);
+            isGrounded = false;
+        }
+    }
+
     public void ResetMotion()
     {
         stepTravel = 0f;
         IsSprinting = false;
+        knockback = Vector3.zero;
         velocity = Vector3.zero;
         isGrounded = false;
         groundNormal = Vector3.up;
@@ -44,6 +65,7 @@ public class PlayerMovement : MonoBehaviour
         controller = GetComponent<CharacterController>();
         animator = GetComponentInChildren<Animator>();
         powerups = PlayerPowerups.For(gameObject);
+        weapons = GetComponent<WeaponSystem>();
     }
 
     void Update()
@@ -65,7 +87,7 @@ public class PlayerMovement : MonoBehaviour
         movement = Vector3.ClampMagnitude(movement, 1f);
 
         // Sprint
-        bool isSprinting = GameInput.IsHeld(GameAction.Sprint) && isWalking;
+        IsSprinting = isWalking && GameInput.IsHeld(GameAction.Sprint) && (weapons == null || !weapons.IsAiming);
 
         float currentSpeed = player.playerData.speed;
 
@@ -103,6 +125,8 @@ public class PlayerMovement : MonoBehaviour
             finalMovement.y += Mathf.Min(0f, slopeVelocity);
         }
         groundNormal = Vector3.up;
+        finalMovement += knockback;
+        knockback = Vector3.MoveTowards(knockback, Vector3.zero, knockbackDrag * Time.deltaTime);
         CollisionFlags flags =
             controller.Move(finalMovement * Time.deltaTime);
 

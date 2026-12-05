@@ -12,6 +12,9 @@ public class FireShooterAI : MonoBehaviour
     public float detectionRange = 12f;
     public float loseTargetRange = 18f;
     public float shootingRange = 10f;
+    [Tooltip("Guard this position and break pursuit beyond the posted radius. Zero allows roaming.")]
+    public float guardRadius;
+    private Vector3 home;
 
     [Header("Fireball")]
     public GameObject fireballPrefab;
@@ -27,6 +30,10 @@ public class FireShooterAI : MonoBehaviour
     private bool casting;
     private int strafeSide = 1;
     private Vector3 markedTarget;
+    public bool IsMarking => casting;
+    [Min(1f)] public float pursuitSpeed = 9f;
+    [Min(1f)] public float markedShotSpeed = 34f;
+    [Min(0f)] public float extraCastingRange = 9f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetCastSpacing() => nextGroupCast = 0f;
@@ -55,15 +62,19 @@ public class FireShooterAI : MonoBehaviour
 
     private Vector3 wanderDirection;
 
+    private void OnDisable() => SetCasting(false);
+
     void Start()
     {
+        if (player == null) player = FindAnyObjectByType<Player>();
+        home = transform.position;
         SetCasting(false);
         StartIdle();
     }
 
     void Update()
     {
-        if (player == null || animator == null || controller == null)
+        if (player == null || player.IsDead || animator == null || controller == null)
             return;
 
         float distance = Vector3.Distance(
@@ -71,11 +82,21 @@ public class FireShooterAI : MonoBehaviour
             player.transform.position
         );
 
-        if (!isAggressive && distance <= detectionRange)
+        var toPost = Vector3.ProjectOnPlane(home - transform.position, Vector3.up);
+        if (guardRadius > 0f && (toPost.magnitude > guardRadius || Vector3.Distance(home, player.transform.position) > guardRadius + detectionRange))
+        {
+            isAggressive = false;
+            SetCasting(false);
+            if (toPost.sqrMagnitude > 1f) Move(toPost.normalized, walkSpeed);
+            else StopMoving();
+            return;
+        }
+
+        if (!isAggressive && distance <= detectionRange + extraCastingRange)
         {
             isAggressive = true;
         }
-        else if (isAggressive && distance > loseTargetRange)
+        else if (isAggressive && distance > loseTargetRange + extraCastingRange)
         {
             isAggressive = false;
             SetCasting(false);
@@ -98,10 +119,10 @@ public class FireShooterAI : MonoBehaviour
                 return;
             }
             var toward = Vector3.ProjectOnPlane(player.transform.position - transform.position, Vector3.up).normalized;
-            Vector3 travel = distance > shootingRange ? toward : distance < 5f ? -toward : Vector3.Cross(Vector3.up,toward) * strafeSide;
-            Move(travel, walkSpeed);
+            Vector3 travel = distance > shootingRange + extraCastingRange ? toward : distance < 5f ? -toward : Vector3.Cross(Vector3.up,toward) * strafeSide;
+            Move(travel, distance > shootingRange + extraCastingRange ? pursuitSpeed : walkSpeed);
             animator.SetFloat("Speed", .65f);
-            if (distance <= shootingRange && Time.time >= nextShotTime && Time.time >= nextGroupCast && fireballSpawn != null)
+            if (distance <= shootingRange + extraCastingRange && Time.time >= nextShotTime && Time.time >= nextGroupCast && fireballSpawn != null)
             {
                 var capsule = player.GetComponent<CharacterController>();
                 markedTarget = capsule != null ? capsule.bounds.center : player.transform.position;
@@ -133,6 +154,8 @@ public class FireShooterAI : MonoBehaviour
 
         if (isWalking)
         {
+            var back = Vector3.ProjectOnPlane(home - transform.position, Vector3.up);
+            if (back.sqrMagnitude > 25f) wanderDirection = back.normalized;
             Move(wanderDirection, walkSpeed);
             animator.SetFloat("Speed", 0.5f);
         }
@@ -224,6 +247,9 @@ public class FireShooterAI : MonoBehaviour
         if (fireballPrefab == null || fireballSpawn == null)
             return;
 
+        // Recheck the firing lane at release. The physical projectile handles cover entered in flight.
+        if (Physics.Linecast(fireballSpawn.position, markedTarget, out var obstruction, Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore) && obstruction.collider.GetComponentInParent<Player>() != player) return;
         Vector3 direction = (markedTarget - fireballSpawn.position).normalized;
 
         GameObject fireball = Instantiate(
@@ -246,10 +272,9 @@ public class FireShooterAI : MonoBehaviour
 
         if (rb != null)
         {
-            rb.linearVelocity = direction * fireballSpeed;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            rb.linearVelocity = direction * markedShotSpeed;
         }
 
     }
 }
-
-

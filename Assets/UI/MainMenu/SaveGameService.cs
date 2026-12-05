@@ -17,9 +17,20 @@ public sealed class SaveProgress
     public float firstDayElapsed;
     public int firstQuotaResult; // 0 active, 1 met, 2 expired
     public string equippedDealerId;
+    public List<DealerWeaponSave> fieldGuns = new List<DealerWeaponSave>();
+    public List<string> spentAmmoBoxes = new List<string>();
     public List<DealerWeaponSave> dealerWeapons = new List<DealerWeaponSave>();
+    public List<string> exploredCaches = new List<string>();
+    public List<SavedBoost> activeBoosts = new List<SavedBoost>();
     // Game systems can serialize additional versioned progress here without changing this save format.
     public string customData = "{}";
+}
+
+[Serializable]
+public sealed class SavedBoost
+{
+    public string definition;
+    public float remaining;
 }
 
 [Serializable]
@@ -28,6 +39,12 @@ public sealed class DealerWeaponSave
     public string id;
     public int ammo;
     public bool dropped;
+    public bool hasMagazine;
+    public int reserve;
+    public int slot;
+    public Vector3 dropPosition;
+    public Quaternion dropRotation;
+    public int SavedReserve => hasMagazine ? reserve : -1;
 }
 
 /// <summary>Serializable save record for one named world.</summary>
@@ -50,6 +67,13 @@ public static class SaveGameService
     private static double lastTimerTick;
 
     public static SaveGameData ActiveSave => activeSave;
+    private static bool newHarvest;
+    public static bool ConsumeNewHarvest()
+    {
+        bool fresh = newHarvest;
+        newHarvest = false;
+        return fresh;
+    }
 
     public static SaveGameData Create(string name, string startingLevelId = "main-level")
     {
@@ -65,6 +89,7 @@ public static class SaveGameService
         };
         Write(save);
         SetActive(save);
+        newHarvest = true;
         return save;
     }
 
@@ -162,6 +187,7 @@ public static class SaveGameService
     private static void SetActive(SaveGameData save)
     {
         activeSave = save;
+        newHarvest = false;
         lastTimerTick = Time.realtimeSinceStartupAsDouble;
         SaveGameRuntime.EnsureExists();
     }

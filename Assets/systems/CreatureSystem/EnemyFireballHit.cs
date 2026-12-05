@@ -7,7 +7,9 @@ public sealed class EnemyFireballHit : MonoBehaviour
 
     private Projectile projectile;
 
-    void Start()
+    private bool spent;
+
+    void Awake()
     {
         projectile = GetComponent<Projectile>();
         Destroy(gameObject, lifetime);
@@ -25,9 +27,10 @@ public sealed class EnemyFireballHit : MonoBehaviour
 
     void HandleHit(Collider other)
     {
-        if (projectile == null)
+        if (spent || projectile == null || (other.isTrigger && other.GetComponentInParent<Player>() == null))
             return;
 
+        spent = true;
         Vector3 damageDirection = Vector3.zero;
 
         Rigidbody rb = GetComponent<Rigidbody>();
@@ -41,7 +44,9 @@ public sealed class EnemyFireballHit : MonoBehaviour
 
         if (creature != null)
         {
-            creature.TakeDamage(projectile.damage, damageDirection);
+            // No friendly fire: a stray fireball shouldn't hurt (and provoke) another monster.
+            if (creature.GetComponent<EnemyBrain>() == null)
+                creature.TakeDamage(projectile.damage, damageDirection);
         }
         else
         {
@@ -49,12 +54,10 @@ public sealed class EnemyFireballHit : MonoBehaviour
 
             if (player != null)
             {
-                player.TakeDamage(projectile.damage);
+                player.TakeDamage(projectile.damage, damageDirection, null);
             }
         }
 
         Destroy(gameObject);
     }
 }
-
-

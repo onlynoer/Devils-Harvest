@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df376b0d68b57214b96e5e40aac2611c, type: 3}
+  m_Name: MonsterMeleeProfile
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyProfile
+  engageOnSight: 0
+  sightRange: 16
+  sightAngle: 140
+  senseRange: 4
+  requireLineOfSight: 1
+  memory: 4
+  giveUpDistance: 25
+  leashRadius: 40
+  alertAlliesRadius: 14
+  walkSpeed: 1.6
+  runSpeed: 4.5
+  runBeyond: 3
+  turnSpeed: 360
+  acceleration: 20
+  wanderRadius: 10
+  idleTime: {x: 2, y: 5}
+  wanderTime: {x: 3, y: 7}
+  timeBetweenMoves: {x: 0.4, y: 1}
+  preferredRange: {x: 0, y: 0}
+  strafe: 0
+  surroundSpacing: 55
+  maxAttackersAtOnce: 2
+  moves:
+  - {fileID: 11400000, guid: e6f87905c70805e49a6547a024d8a96b, type: 2}
+  - {fileID: 11400000, guid: 502ffc3ad64c20140a7365defa27353a, type: 2}
+  - {fileID: 11400000, guid: aa8de854744008a4794880bd1c5539da, type: 2}
+  phases: []
+  poise: 20
+  poiseWindow: 2
+  staggerState: Flinch
+  staggerDuration: 0.5
+  staggerImmunity: 2
+  deathState: Stagger
+  corpseDuration: 2.5
+  sinkCorpse: 1
+  speedParameter: Speed
+  locomotionState: Movement
+  swingSound:
+    clips:
+    - {fileID: 8300000, guid: f449435504ef01c43b1a91e45c16a80c, type: 3}
+    - {fileID: 8300000, guid: 483242406d4d9b645b4af4a5e6fb9c7f, type: 3}
+    - {fileID: 8300000, guid: c5572d2ae1954c84eabb39c1a80a986b, type: 3}
+    - {fileID: 8300000, guid: 740c8083e56af53458f31874ab46fda9, type: 3}
+    - {fileID: 8300000, guid: 7f9860142e843ef4783671b792ca4569, type: 3}
+    volume: 0.9
+    pitchVariation: 0.08
+  impactSound:
+    clips:
+    - {fileID: 8300000, guid: c3fcc09b9c8f9184fbfaf933dd394756, type: 3}
+    - {fileID: 8300000, guid: e42979c4f2125654f95ded67b120a859, type: 3}
+    - {fileID: 8300000, guid: 0eb8dfccd6a172146996e1091f536957, type: 3}
+    volume: 1
+    pitchVariation: 0.08
+  attackSoundPitch: 0.85
+  footstepShake: 0
+  strideLength: 2
+  telegraphColor: {r: 1, g: 0.15, b: 0.05, a: 0.85}
