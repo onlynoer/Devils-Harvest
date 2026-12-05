@@ -248,12 +248,19 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
     }
 
     /// <summary>
+    /// Never loses track of its target or gives up the chase (no memory limit, give-up distance or leash).
+    /// Used in the Boss Arena, where there's nowhere to escape to.
+    /// </summary>
+    public bool Relentless { get; set; }
+
+    /// <summary>
     /// Makes this enemy hunt <paramref name="newTarget"/> right now, even a passive one that would wait to be hit
     /// (used for arena waves and bosses woken by an encounter).
     /// </summary>
-    public void ForceEngage(Transform newTarget)
+    public void ForceEngage(Transform newTarget, bool relentless = false)
     {
         if (state == State.Dead || newTarget == null) return;
+        if (relentless) Relentless = true;
         SetTarget(newTarget);
         lastKnown = newTarget.position;
         lastSeenTime = Time.time;
@@ -330,6 +337,9 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         if (!TargetAlive) { StartReturn(); return; }
         if (pendingPhase > phase) { StartPhaseShift(); return; }
 
+        // Arena enemies always know where you are and never give up the hunt.
+        if (Relentless) { lastKnown = target.position; lastSeenTime = Time.time; }
+
         if (Time.time - lastSeenTime > profile.memory)
         {
             state = State.Search;
@@ -338,7 +348,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         }
 
         float gap = GapTo(target);
-        if (gap > profile.giveUpDistance || FlatDistance(home) > profile.leashRadius)
+        if (!Relentless && (gap > profile.giveUpDistance || FlatDistance(home) > profile.leashRadius))
         {
             calmUntil = Time.time + 4f;
             StartReturn();
@@ -480,7 +490,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
 
     private void UpdateSearch(float deltaTime)
     {
-        if (Time.time - lastSeenTime < .2f) { state = State.Chase; return; }
+        if (Time.time - lastSeenTime < .2f || Relentless && TargetAlive) { state = State.Chase; return; }
         if (!searchArrived)
         {
             motor.MoveTo(lastKnown, profile.walkSpeed);

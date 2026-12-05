@@ -53,7 +53,9 @@ public sealed class BossEncounter : MonoBehaviour
     [Tooltip("Scene to return to if the player dies here.")]
     public string retreatScene = "DevilsHarvest_Island";
     public string retreatArrival = "Arena Return Point";
-    [Min(0f)] public float retreatDelay = 3.5f;
+    [Tooltip("Seconds into the death fall before the trip back. Kept under the player's 1.25 s respawn, so dying " +
+             "here sends you home instead of respawning in the arena.")]
+    [Range(0f, 1.1f)] public float retreatDelay = .9f;
 
     public Stage CurrentStage { get; private set; } = Stage.Waiting;
     public int DevilsAlive => devilsAlive.Count;
@@ -82,24 +84,34 @@ public sealed class BossEncounter : MonoBehaviour
         }
         moodBase = new float[mood.Length];
         for (int i = 0; i < mood.Length; i++) if (mood[i] != null) { moodBase[i] = mood[i].intensity; mood[i].intensity *= .55f; }
+        HellFire.Rage = 0f;
     }
+
+    /// <summary>How fierce the arena's fires and lava get in each stage (see <see cref="HellFire.Rage"/>).</summary>
+    private float RageFor(Stage stage) => stage == Stage.Fight ? .4f : stage == Stage.Enraged ? 1f : 0f;
 
     private void OnDestroy()
     {
         if (bossCreature != null) bossCreature.Died -= OnBossDied;
+        HellFire.Rage = 0f;
     }
+
+    /// <summary>The boss's Creature (health, name), for the boss bar.</summary>
+    public Creature BossCreature => bossCreature != null ? bossCreature : boss != null ? boss.GetComponent<Creature>() : null;
 
     private void Update()
     {
         if (player == null) return;
         devilsAlive.RemoveAll(d => d == null || !d.IsAlive);
+        HellFire.Rage = Mathf.MoveTowards(HellFire.Rage, RageFor(CurrentStage), Time.deltaTime * (CurrentStage == Stage.Victory ? .25f : .6f));
 
         if (player.IsDead && CurrentStage != Stage.Victory && CurrentStage != Stage.Defeat)
         {
             if (diedAt < 0f) diedAt = Time.time;
-            if (Time.time - diedAt >= retreatDelay) Retreat();
+            if (Time.time - diedAt >= Mathf.Min(retreatDelay, 1.1f)) Retreat();
             return;
         }
+        diedAt = -1f;
 
         switch (CurrentStage)
         {
@@ -128,7 +140,7 @@ public sealed class BossEncounter : MonoBehaviour
         if (CurrentStage != Stage.Waiting) return;
         SetStage(Stage.Fight);
         nextWave = Time.time + firstWaveDelay;
-        if (boss != null) boss.ForceEngage(player.transform);
+        if (boss != null) boss.ForceEngage(player.transform, relentless: true);
         CombatFeedback.PlayAt(wakeSound, boss != null ? boss.transform.position : transform.position, 1f, 200f);
         CameraShake.Shake(player.transform.position, .8f, 200f);
         StartCoroutine(FadeMood(1f, 1.5f));
@@ -171,7 +183,7 @@ public sealed class BossEncounter : MonoBehaviour
         var creature = devil.GetComponent<Creature>();
         if (creature != null) devilsAlive.Add(creature);
         var brain = devil.GetComponent<EnemyBrain>();
-        if (brain != null) brain.ForceEngage(player.transform);
+        if (brain != null) brain.ForceEngage(player.transform, relentless: true);
     }
 
     /// <summary>A vent away from the player (so devils don't pop out on top of them), preferring ones in view.</summary>
@@ -194,9 +206,9 @@ public sealed class BossEncounter : MonoBehaviour
     {
         if (Time.time < nextReengage) return;
         nextReengage = Time.time + 2f;
-        if (boss != null && !boss.IsEngaged) boss.ForceEngage(player.transform);
+        if (boss != null && !boss.IsEngaged) boss.ForceEngage(player.transform, relentless: true);
         foreach (var devil in devilsAlive)
-            if (devil != null && devil.TryGetComponent(out EnemyBrain brain) && !brain.IsEngaged) brain.ForceEngage(player.transform);
+            if (devil != null && devil.TryGetComponent(out EnemyBrain brain) && !brain.IsEngaged) brain.ForceEngage(player.transform, relentless: true);
     }
 
     // ------------------------------------------------------------------ endings

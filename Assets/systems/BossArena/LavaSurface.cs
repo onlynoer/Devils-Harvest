@@ -1,46 +1,39 @@
 using UnityEngine;
 
 /// <summary>
-/// Makes a lava surface look molten: its texture slowly flows and its glow breathes. Put it on the lava mesh
-/// (URP Lit material with a base map and emission). Uses its own copy of the material, so the asset is untouched.
+/// Drives the lava's glow: flickers the lights along the lava and brightens everything when the arena's fire rises
+/// (<see cref="HellFire.Rage"/>, e.g. when the boss enrages). The flowing itself is done by the
+/// "Devils Harvest/Molten Lava" shader. Uses its own copy of the material, so the asset is untouched.
 /// </summary>
 [RequireComponent(typeof(Renderer))]
 public sealed class LavaSurface : MonoBehaviour
 {
-    [Tooltip("Texture flow direction and speed (UV units per second).")]
-    public Vector2 flow = new Vector2(.004f, .0025f);
-    [Tooltip("How much the glow brightens and dims (0 = steady).")]
-    [Range(0f, 1f)] public float pulse = .25f;
-    [Min(0f)] public float pulseSpeed = .6f;
-    [Tooltip("Optional light(s) that flicker with the lava.")]
+    [Tooltip("How much brighter the lava gets at full rage.")]
+    [Min(0f)] public float rageGlow = .45f;
+    [Tooltip("Lights that flicker with the lava.")]
     public Light[] lights = new Light[0];
 
-    private static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
-    private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+    private static readonly int Glow = Shader.PropertyToID("_Glow");
     private Material material;
-    private Color emission;
-    private Vector2 baseOffset;
+    private float baseGlow = 1f;
     private float[] lightBase = new float[0];
-    private float seed;
 
     private void Awake()
     {
         material = GetComponent<Renderer>().material; // per-object copy
-        if (material.HasProperty(EmissionColor)) emission = material.GetColor(EmissionColor);
-        if (material.HasProperty(BaseMap)) baseOffset = material.GetTextureOffset(BaseMap);
+        if (material.HasProperty(Glow)) baseGlow = material.GetFloat(Glow);
         lightBase = new float[lights.Length];
         for (int i = 0; i < lights.Length; i++) if (lights[i] != null) lightBase[i] = lights[i].intensity;
-        seed = Random.value * 100f;
     }
 
     private void Update()
     {
+        float rage = 1f + HellFire.Rage * rageGlow;
+        if (material.HasProperty(Glow)) material.SetFloat(Glow, baseGlow * rage);
         float t = Time.time;
-        if (material.HasProperty(BaseMap)) material.SetTextureOffset(BaseMap, baseOffset + flow * t);
-        float glow = 1f + pulse * (.65f * Mathf.Sin((t + seed) * pulseSpeed * Mathf.PI * 2f) + .35f * Mathf.Sin((t + seed) * pulseSpeed * 5.3f));
-        if (material.HasProperty(EmissionColor)) material.SetColor(EmissionColor, emission * glow);
         for (int i = 0; i < lights.Length; i++)
-            if (lights[i] != null) lights[i].intensity = lightBase[i] * (glow + .08f * Mathf.PerlinNoise(t * 3f, i * 7.1f + seed));
+            if (lights[i] != null)
+                lights[i].intensity = lightBase[i] * rage * (.85f + .3f * Mathf.PerlinNoise(t * 1.3f, i * 7.1f));
     }
 
     private void OnDestroy()

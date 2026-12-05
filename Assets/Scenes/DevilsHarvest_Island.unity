@@ -15791,7 +15791,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &83450605 stripped
 MonoBehaviour:
@@ -15970,7 +15970,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &84622691 stripped
 MonoBehaviour:
@@ -27914,7 +27914,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &137045463 stripped
 MonoBehaviour:
@@ -30894,7 +30894,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &151678795 stripped
 MonoBehaviour:
@@ -50927,7 +50927,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &246042211 stripped
 MonoBehaviour:
@@ -67444,7 +67444,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &335691950 stripped
 MonoBehaviour:
@@ -80121,7 +80121,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &394385319 stripped
 MonoBehaviour:
@@ -82184,6 +82184,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1911543472}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &400574677
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 400574678}
+  m_Layer: 0
+  m_Name: Arena Return Point
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &400574678
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 400574677}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 1, z: -0, w: -0.00000004371139}
+  m_LocalPosition: {x: 790, y: 136.08878, z: 748}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 615350571}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &400904911
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -82376,7 +82407,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &402269996 stripped
 MonoBehaviour:
@@ -94007,7 +94038,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &459468379 stripped
 MonoBehaviour:
@@ -120015,7 +120046,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &585817962 stripped
 MonoBehaviour:
@@ -125986,6 +126017,39 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4057665719871307914, guid: 9aa558c1e1902d240a3bc10afc44da03, type: 3}
   m_PrefabInstance: {fileID: 614672463}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &615350570
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 615350571}
+  m_Layer: 0
+  m_Name: Boss Arena Portal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &615350571
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 615350570}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1617019291}
+  - {fileID: 400574678}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &615411559
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -132486,6 +132550,7 @@ RectTransform:
   - {fileID: 1313215761}
   - {fileID: 2019399850}
   - {fileID: 1861138155}
+  - {fileID: 954807436}
   m_Father: {fileID: 384604595}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -132500,13 +132565,23 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 643311549}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 66d7dd911e891dd418c086345b693e6d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealthBar
   player: {fileID: 1390888622}
   healthBarFill: {fileID: 623223603}
+  trail: {fileID: 0}
+  heart: {fileID: 0}
+  shakeRoot: {fileID: 0}
+  fillColor: {r: 0.82, g: 0.1, b: 0.07, a: 1}
+  lowColor: {r: 1, g: 0.22, b: 0.12, a: 1}
+  regenColor: {r: 1, g: 0.45, b: 0.35, a: 1}
+  hitFlash: {r: 1, g: 0.88, b: 0.75, a: 1}
+  lowHealth: 0.3
+  trailDelay: 0.45
+  trailSpeed: 0.5
 --- !u!114 &643311552
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -160087,7 +160162,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &782195904 stripped
 MonoBehaviour:
@@ -160777,7 +160852,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 785806894}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
   m_Name: 
@@ -160849,7 +160924,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &785892595 stripped
 MonoBehaviour:
@@ -187670,7 +187745,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &910261574 stripped
 MonoBehaviour:
@@ -191245,7 +191320,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &931043076 stripped
 MonoBehaviour:
@@ -196709,6 +196784,112 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 2699950572782537210, guid: 76bb51ecfd1f6f1438778c8149dc1f94, type: 3}
   m_PrefabInstance: {fileID: 954772799}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &954807435
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 643311550}
+    m_Modifications:
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 430
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 64
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 32
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 28
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6148914935331834800, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: player
+      value: 
+      objectReference: {fileID: 1390888622}
+    - target: {fileID: 8065530640640753217, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+      propertyPath: m_Name
+      value: Player Health Bar
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+--- !u!224 &954807436 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 5315042285439807181, guid: 66f3e79e4059ed94885b467c34fa25eb, type: 3}
+  m_PrefabInstance: {fileID: 954807435}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &954896250
 PrefabInstance:
@@ -213088,7 +213269,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &1028992219 stripped
 MonoBehaviour:
@@ -216429,7 +216610,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &1042245351 stripped
 MonoBehaviour:
@@ -238084,7 +238265,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &1138412823 stripped
 MonoBehaviour:
@@ -261316,7 +261497,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &1251277387 stripped
 MonoBehaviour:
@@ -294350,7 +294531,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1412849086
 RectTransform:
   m_ObjectHideFlags: 0
@@ -317790,7 +317971,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &1522643974 stripped
 MonoBehaviour:
@@ -330992,7 +331173,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &1592962818 stripped
 MonoBehaviour:
@@ -335535,6 +335716,71 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 2595341780540186025, guid: a27f50fe25d815647ae106c8ca0adf16, type: 3}
   m_PrefabInstance: {fileID: 1616966425}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1617019290
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 615350571}
+    m_Modifications:
+    - target: {fileID: 2930866554731242907, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 790
+      objectReference: {fileID: 0}
+    - target: {fileID: 2930866554731242907, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 135.18419
+      objectReference: {fileID: 0}
+    - target: {fileID: 2930866554731242907, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 768
+      objectReference: {fileID: 0}
+    - target: {fileID: 2930866554731242907, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2930866554731242907, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2930866554731242907, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2930866554731242907, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2930866554731242907, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2930866554731242907, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2930866554731242907, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4005566104717215909, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      propertyPath: m_Name
+      value: Hell Portal (to Boss Arena)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8801545356080253364, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1665111904}
+  m_SourcePrefab: {fileID: 100100000, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+--- !u!4 &1617019291 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2930866554731242907, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+  m_PrefabInstance: {fileID: 1617019290}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1617326977
 PrefabInstance:
@@ -345297,6 +345543,40 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2595341780540186025, guid: a27f50fe25d815647ae106c8ca0adf16, type: 3}
   m_PrefabInstance: {fileID: 1665093294}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1665111901 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8801545356080253364, guid: 7dd4055fc00dd0e4a89fd960bdb11ef2, type: 3}
+  m_PrefabInstance: {fileID: 1617019290}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1665111904
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1665111901}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1666242738
 GameObject:
   m_ObjectHideFlags: 0
@@ -385664,7 +385944,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &1845468266 stripped
 MonoBehaviour:
@@ -404734,7 +405014,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &1927636660 stripped
 MonoBehaviour:
@@ -429338,7 +429618,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &2049298334 stripped
 MonoBehaviour:
@@ -435308,7 +435588,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Creature
   creatureData: {fileID: 11400000, guid: bced7700690e6104598f7d993cfd9746, type: 2}
-  deathClip: {fileID: 0}
+  bodyItem: {fileID: 0}
   forceSecretIndex: -1
 --- !u!114 &2077557696 stripped
 MonoBehaviour:
@@ -449924,3 +450204,4 @@ SceneRoots:
   - {fileID: 438866950}
   - {fileID: 274700299}
   - {fileID: 343644037}
+  - {fileID: 615350571}

@@ -841,6 +841,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6721514194412353441, guid: dd2781eefba618e47aec1156ef835d2b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7258019590725666748}
+    - targetCorrespondingSourceObject: {fileID: 6721514194412353441, guid: dd2781eefba618e47aec1156ef835d2b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1619737991461782633}
   m_SourcePrefab: {fileID: 100100000, guid: dd2781eefba618e47aec1156ef835d2b, type: 3}
 --- !u!1 &8435772086337075975 stripped
 GameObject:
@@ -866,6 +869,7 @@ MonoBehaviour:
   magicSpawn: {fileID: 4123990737679154182}
   pickupRange: 4
   dropDistance: 2
+  bodyThrowSpeed: 6
   fists: {fileID: 9020132813601525185}
 --- !u!114 &6718349382255258249
 MonoBehaviour:
@@ -923,6 +927,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
   playerData: {fileID: 11400000, guid: 23f715a43dd32e643b44d4d3e1418704, type: 2}
+  regenDelay: 7
+  regenPerSecond: 3
 --- !u!114 &5859651483008174450
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -997,6 +1003,28 @@ MonoBehaviour:
   kick: 1
   hitStop: 0.09
   hitStopThreshold: 0.45
+--- !u!114 &1619737991461782633
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8435772086337075975}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebab9204bd9197947945d91eb7ea2d34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BloodScreen
+  material: {fileID: 2100000, guid: 36532e5c010bee248b8d7bd85e6752dd, type: 2}
+  noise: {fileID: 2800000, guid: 839952aacb9fb964292605f6cea0d25c, type: 2}
+  startBelow: 0.8
+  fullAt: 0.1
+  maxCoverage: 0.92
+  fullSplatterHit: 0.2
+  splatterFade: 1.4
+  followSpeed: 1.2
+  heartbeatBelow: 0.3
+  sortingOrder: -10
 --- !u!4 &9104645294069817789 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6200415589702429979, guid: dd2781eefba618e47aec1156ef835d2b, type: 3}

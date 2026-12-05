@@ -54,18 +54,24 @@ Severity: 🔴 broken / visible to players · 🟠 wrong but works around it · 
 - [ ] 🟡 **Jumping doesn't dodge slams.** Hit areas only check ±3.5 m of height (scaled with the enemy).
 - [ ] 🟡 **Animals have no NavMesh pathing.** They steer with short probes and can get stuck in concave obstacles or dense forest.
 
+## Boss Arena
+
+- [ ] 🟠 **The Island's hell portal is always open.** Decide what unlocks it (e.g. the first quota): untick *Start Open* on `Boss Arena Portal ▸ Hell Portal (to Boss Arena)` and call `ScenePortal.Open()` from that event.
+- [ ] 🟠 **Arena balance is untested by a real player.** In testing, the boss's first slam took a quarter of the player's health, and one eruption plus one lava touch took another quarter. Tune the wave sizes, eruption damage and boss health after playing it for real.
+- [ ] 🟡 **The arena boss is a 2× Monster39 using the normal `Boss1Profile` and `Boss1Data`.** It has the same health as the N_Testing boss. Give it its own profile/data if it should be tougher, given the devil waves helping it.
+- [ ] 🟡 **The arena's ground cracks are generated meshes.** If you reshape the terrain, they won't follow it: delete `Arena Fire & Cracks ▸ Ground Cracks` and regenerate them, or move them by hand.
+- [ ] 🟡 **The arena isn't connected to the day/quota timer.** Time spent in hell doesn't pause or affect the first-offering countdown. Decide whether it should.
+
 ## Weapons / player
+
+- [ ] 🟡 **The old ornate health bar is only hidden, not deleted.** `HealthBarBackground` is inactive and the root `PlayerHealthBar` is disabled, in both the Island's `UI/General_UI` and `Player HUD.prefab`. Delete them once you're happy with the new bottom-left bar.
+- [ ] 🟡 **Blood screen and regeneration balance is untested by a real player.** Tune `Player` ▸ Regeneration (7 s delay, 3 HP/s) and `BloodScreen` (a little blood as soon as any health is missing, full at 10%) after playing.
 
 - [ ] 🟡 **Debug key T in `RockfallHazard`.** Drops the rockfall on demand when the hazard's *Allow Test Key* is ticked. Fine for testing; make sure it's unticked in builds. Escape stays hard-wired on purpose (pause/close), and every gameplay key goes through the rebindable `GameInput`.
 - [ ] 🟡 **Player body doesn't animate when attacking.**
 
 ## Planned work
 
-- [ ] **Damage screen (red/bloody overlay when hurt), connected to the health bar.** The hook is ready:
-  - subscribe to `Player.Damaged`, which carries the amount after defense, the hit direction and the attacker;
-  - read `Player.CurrentHealth` / `MaxHealth` for a low-health pulse;
-  - see `Assets/systems/EnemySystem/PlayerHitFeedback.cs` for an example subscriber;
-  - scale it by `amount / MaxHealth` like the camera kick does, and optionally show a directional edge using the hit direction.
 - [ ] **Camera shake setting:** expose `CameraShake.GlobalIntensity` (0-1) as a Settings slider for players sensitive to motion.
 - [ ] **Bear / wolf / chicken species data** (suggested values are in `Assets/systems/CreatureSystem/README.md`).
 - [ ] **Playtest suite** (`Assets/Tests`, `HARVEST_PLAYTEST` define): the old-AI pressure checks were removed, so new-AI pressure checks (wind-up, telegraph, cover) could be added if wanted.

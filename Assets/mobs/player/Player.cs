@@ -6,6 +6,12 @@ public class Player : MonoBehaviour, IDamageable
 {
     public PlayerData playerData;
 
+    [Header("Regeneration")]
+    [Tooltip("Seconds without taking damage before health starts coming back.")]
+    [Min(0f)] public float regenDelay = 7f;
+    [Tooltip("Health regained per second once regeneration starts (it eases in over the first couple of seconds).")]
+    [Min(0f)] public float regenPerSecond = 3f;
+
     private float currentHealth;
     private bool isDead;
     private Pose arrival;
@@ -17,6 +23,10 @@ public class Player : MonoBehaviour, IDamageable
     public float MaxHealth => playerData != null ? playerData.maxHealth : 0f;
     public bool IsDead => isDead;
     public bool IsAlive => !isDead && playerData != null;
+    /// <summary>Time.time of the last hit that took health (-1 if never hit).</summary>
+    public float LastHurtTime { get; private set; } = -1f;
+    /// <summary>True while health is coming back on its own.</summary>
+    public bool IsRegenerating => IsAlive && currentHealth < MaxHealth && regenPerSecond > 0f && Time.time - LastHurtTime >= regenDelay;
 
     /// <summary>
     /// Raised whenever the player loses health: amount after defense, the direction the hit travelled
@@ -62,6 +72,7 @@ public class Player : MonoBehaviour, IDamageable
         );
 
         currentHealth = Mathf.Max(currentHealth - actualDamage, 0f);
+        if (actualDamage > 0f) LastHurtTime = Time.time;
 
         Debug.Log(
             "Player took " +
@@ -78,6 +89,20 @@ public class Player : MonoBehaviour, IDamageable
         {
             KillAndRecover();
         }
+    }
+
+    /// <summary>Restores health (capped at max). Ignored while dead.</summary>
+    public void Heal(float amount)
+    {
+        if (isDead || playerData == null || amount <= 0f) return;
+        currentHealth = Mathf.Min(currentHealth + amount, MaxHealth);
+    }
+
+    private void Update()
+    {
+        if (!IsRegenerating) return;
+        float ease = Mathf.Clamp01((Time.time - LastHurtTime - regenDelay) / 2f);
+        Heal(regenPerSecond * ease * Time.deltaTime);
     }
 
     public void Kill()
