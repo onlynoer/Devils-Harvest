@@ -1,6 +1,6 @@
 # Creature System
 
-Handles everything alive that isn't the player: health, damage, death and loot, animal AI (wandering, fleeing, warning, hunting, fighting back), creature attacks, rare "secret" spawn variants, and creature sounds. Monsters and the boss also use `Creature` for health, but they still have their own older AI scripts. See [Monsters and the boss](#monsters-and-the-boss).
+Handles everything alive that isn't the player: health, damage, ragdoll deaths and carryable bodies, animal AI (wandering, fleeing, warning, hunting, fighting back), creature attacks, rare "secret" spawn variants, and creature sounds. Monsters and the boss also use `Creature` for health and bodies; their AI is in `systems/EnemySystem`. See [Monsters and the boss](#monsters-and-the-boss).
 
 ## Overview
 
@@ -28,18 +28,21 @@ Handles everything alive that isn't the player: health, damage, death and loot, 
 | Path | Script | What it does |
 |---|---|---|
 | `systems/CreatureSystem/` | `CreatureData.cs` | Species asset: stats, combat, behaviour, secrets, audio, loot, damage flash. |
-| | `Creature.cs` | Health, defense, damage flash, death and loot drop. Rolls secrets. Raises `Damaged` / `Died` events. |
+| | `Creature.cs` | Health, defense, damage flash, death (turns into a ragdoll body). Rolls secrets. Raises `Damaged` / `Died` events. |
+| | `CreatureRagdoll.cs` | Builds a ragdoll from any skeleton at the moment of death. |
+| | `CreatureBody.cs` | On a dead creature: "pick up <name>" into a hotbar slot. Freezes once settled; keeps the newest 40 bodies. |
+| | `CreatureBodyItem.cs` | Hotbar item for a carried body (in `Assets/Resources/Creature Bodies/`): its creature prefab and its meat value. |
 | | `CreatureAI.cs` | Animal brain (state machine). Needs `Creature` and `CreatureMover`. |
 | | `CreatureBehaviourTypes.cs` | `CreatureTemperament` enum and the `ICreatureAttack` interface. |
 | | `CreatureMeleeAttack.cs` | Default attack: charge in, hit if still in reach and in front, recover. |
 | | `CreatureSecret.cs` | One rare spawn variant (chance, temperament, weapon, shooting settings). |
 | | `ArmedCreature.cs` | Added at runtime for secrets with a weapon: shows the gun, shoots bursts, drops it on death. |
 | | `IDamageable.cs` | `IDamageable` interface and `DamageInfo` (amount, direction, source). |
+| | `CreatureIdleVariant.cs` | Now and then plays an extra idle clip (horse grazing) while the animal is calm and standing still. |
 | | `CreatureAudio.cs` | Added automatically when the data has a **Call** clip. Calls, footsteps, warnings, hurt and death sounds. |
-| | `MonsterAI.cs`, `BossAI.cs`, `FireShooterAI.cs` | Older enemy AI (see below). |
 | | `EnemyFireballHit.cs` | Fireball projectile: damages the creature or player it hits. |
-| `mobs/animals/_Shared/Scripts/` | `CreatureMover.cs` | Third-party (ithappy) mover, with one addition: `SyncFacing()`. |
-| `mobs/animals/<Species>/` | prefabs, animators, `Data/` | Per-species models and assets. |
+| `mobs/animals/_Shared/Scripts/` | `CreatureMover.cs` | Third-party (ithappy) mover, with two changes: `SyncFacing()`, and a fix to its animation smoothing (it used to overshoot every frame, so the walk/run blend flickered and animals jittered). |
+| `mobs/animals/<Species>/` | prefabs, animators, `Data/` | Per-species models and assets. The **living** prefab (e.g. `Deer.prefab`, `Chicken.prefab`) is a variant of the raw model prefab (`*_001.prefab`) with the creature scripts added and a `*Creature.controller` animator. |
 | `mobs/enemies/` | prefabs, `data/` | Monster and boss models and data. |
 
 ## How an animal thinks
@@ -90,6 +93,15 @@ The brain asks an attack for its range (`MinRange`, `MaxRange`), measured as the
 - Set `Lunging` to true while the animal should run at the target. Otherwise the brain keeps it standing and facing the target.
 - Call `brain.GapTo(target)`, `brain.IsFacing(target, dot)` and `CreatureAI.AimPoint(target)` for range and aiming checks.
 
+## Idle variants (grazing etc.)
+
+`CreatureIdleVariant` plays an extra animation now and then while the animal is in the **Idle** state and standing still. The horse uses it to graze (`Graze` state) and the tiger to stretch now and then (`Stretch` state).
+- **Setup:** add a state to the base layer of the animal's controller (e.g. `Graze` with `Horse_001_eat`). It needs no transitions: the script cross-fades in and back to the blend tree.
+- **Settings:** *State Name*, *Min Still Time*, *Chance Per Second* and *Play Time* (the clip loops if this is longer than the clip).
+- **Stopping:** it stops as soon as the animal moves or leaves Idle (fleeing, fighting).
+- **Why it checks the AI state:** CreatureMover eases `Vert` toward 0 in fixed steps, so a standing animal's `Vert` jitters by about 4.5 × frame time (0.15 at 30 fps). Don't use a tight `Vert` threshold to mean "standing".
+- **Idle length:** give the animal long enough Idle times (CreatureAI ▸ Min/Max Idle Time) for the clip to play. The horse uses 5-12 s.
+
 ## Secrets (rare variants)
 
 Each `CreatureData` has a **Secrets** list. When a creature spawns, the list is checked top to bottom, and the first secret whose **Chance** roll succeeds is applied. A secret can:
@@ -128,7 +140,7 @@ Snipers (state `Skirmish` in `CreatureAI`) still give up past *Give Up Distance*
 ## How to edit
 
 ### Add a new animal (e.g. wolf, bear)
-1. **Model:** put it in `Assets/mobs/animals/<Species>_001/`. Use one of the existing animals as a template. It needs:
+1. **Model:** put it in `Assets/mobs/animals/<Species>_001/`. Use the **looping clips inside the `.fbx`** in the controller, not the loose `.anim` copies in `Animations/`: several of those (e.g. `Chicken_003_walk.anim`, `Deer_001_idle.anim`) don't loop. Use one of the existing animals as a template. It needs:
    - a **CharacterController** sized to the body;
    - an **Animator** whose controller has `Vert` and `State` float parameters (copy `_Shared/Animations/CreatureAnimator.controller` or a species controller and swap the clips);
    - **CreatureMover**: set its Walk / Run / Rotate speeds here;
@@ -140,7 +152,7 @@ Snipers (state `Skirmish` in `CreatureAI`) still give up past *Give Up Distance*
 |---|---|---|---|
 | Temperament | Skittish | Aggressive | Defensive |
 | Max Health / Defense | 20 / 0 | 60 / 0 | 250 / 5 |
-| Damage | 2 | 10 | 30 |
+| Damage | 8 | 10 | 30 |
 | Attack Range / Hit Delay / Duration / Cooldown | 0.4 / 0.3 / 0.6 / 1 | 0.8 / 0.35 / 0.8 / 1.2 | 1.2 / 0.6 / 1.4 / 2.5 |
 | Notice / Sprint Notice Radius | 6 / 12 | 22 / 30 | 18 / 26 |
 | Alert / Aggro Radius / Alert Patience | — | — | 14 / 6 / 4 |
@@ -149,7 +161,11 @@ Snipers (state `Skirmish` in `CreatureAI`) still give up past *Give Up Distance*
 | Retaliate Chance | 0.05 (angry chicken) | — | — |
 | Group Alert Radius | 8 | 25 | 0 |
 
-4. Fill in the sounds (below) and loot.
+> **Island animals as built:** Chicken (Skittish, 20 HP), Horse (Passive, 160 HP, 1 in 4 kicks back, herd stampedes), Tiger (Aggressive solo hunter, 220 HP / Defense 4, 28 damage every 1.8 s, runs at 11, below the player's 15 walk / 22.5 sprint, so you can always outrun it). Their CharacterController radius covers most of the body length, so a charging animal stops in front of the camera instead of pushing its head through it.
+
+> **Player defense:** the player's `PlayerData` has **Defense 5**, subtracted from every hit. A creature needs more than 5 Damage to hurt at all (the chicken's 8 does 3).
+
+4. Fill in the sounds (below) and its body: **Create ▸ Creatures ▸ Creature Body Item** in `Assets/Resources/Creature Bodies/`, set **Body Prefab** (the creature's prefab) and **Meat**, then assign it to **Creature Data ▸ Body Item**.
 5. Make it a prefab and place it. Its **spawn position is its home**: it wanders around it and returns there.
 
 ### Sounds
@@ -178,15 +194,39 @@ All sounds go through the creature data's **Sound Group**, or the **SFX** mixer 
 
 ## Monsters and the boss
 
-**New enemies use `EnemyBrain` + `EnemyProfile`; see [`systems/EnemySystem/README.md`](../EnemySystem/README.md).** The boss in `N_Testing` already does. The scripts below are the legacy versions, still used in `DevilsHarvest_Island` and `K_Testing`.
+All monsters and bosses use `EnemyBrain` + `EnemyProfile`; see [`systems/EnemySystem/README.md`](../EnemySystem/README.md). The old `MonsterAI`, `BossAI` and `FireShooterAI` scripts have been removed.
 
-| Script | Behaviour |
-|---|---|
-| `MonsterAI` | Wanders. Becomes aggressive only when hurt (`Provoke`), chases and melees, and gives up past *Lose Target Range*. |
-| `BossAI` | Wanders. Chases and melees within *Detection Range* and plays the warning sound. `IsEngaged` silences its idle calls. |
-| `FireShooterAI` | Keeps its distance, strafes, and shoots fireballs after a visible wind-up. Casts are spaced out across all shooters. |
+Monsters still use `Creature` + `CreatureData` for health, defense, sounds and their body.
 
-They move the CharacterController themselves, use an Animator with `Speed` (float) and `IsAttacking` (bool), and damage the player through `Player.TakeDamage`.
+## Death and bodies
+
+**Everything that dies ragdolls**: animals, monsters and bosses.
+- **Going limp:** its AI, animation and collision capsule switch off, and its skeleton goes limp.
+- **The push:** the body is knocked along the killing blow's direction, and harder hits throw it further.
+- **No setup needed:** the ragdoll is built from the skeleton when the creature dies (`CreatureRagdoll`). It walks down from the hips, groups short bones into pieces and skips fingers, toes, ears and twist helpers. New animals need no ragdoll setup.
+- **Why it's built at death, not in advance:** keeping ~15 physics bodies on every living creature would cost physics time all game.
+- **Settling:** once a body settles, its physics freezes, so a field of bodies costs nothing.
+
+**Bodies replace meat drops:**
+- **Pick up:** look at a body and press Interact to carry it in a hotbar slot, one body per slot. The prompt shows its meat value.
+- **Drop:** the Drop key throws it back out as a ragdoll a few metres ahead.
+- **Deliver:** using the **altar** or opening the **dealer** hands every carried body over and adds its meat to the balance.
+- **The quota HUD and the altar** count carried bodies as meat ("Carried 10").
+- **Saving:** carried bodies are saved with the game (`SaveProgress.carriedBodies`).
+
+| Body item | Creature | Meat |
+|---|---|---|
+| `Deer Body` | Deer (via `DeerData`) | 5 |
+| `Chicken Body` | Chicken (via `ChickenData`) | 2 |
+| `Horse Body` | Horse (via `HorseData`) | 8 |
+| `Tiger Body` | Tiger (via `TigerData`) | 10 |
+| `Red Devil Body` | Monster37 (via `miniRedDevilData`) | 5 |
+| `Fire Devil Body` | Monster38 (the `Monster38_Shooter` prefab overrides the shared data) | 5 |
+| `Devil Boss Body` | The boss / giant (via `Boss1Data`) | 15 |
+
+**Which body item a creature gives:** **Creature ▸ Body Item** if set, otherwise **Creature Data ▸ Body Item**. The override exists for creatures that share one data asset but look different.
+
+**Picking up an armed animal:** its gun drops as a separate pickup when it dies, so you get the body without the gun strapped on.
 
 ## Rules to keep it maintainable
 - **Don't rename** these scripts, their classes or their serialized fields. The Deer prefab and the scenes reference them by name and GUID. If a rename is unavoidable, add `[FormerlySerializedAs("oldName")]`.
@@ -195,7 +235,7 @@ They move the CharacterController themselves, use an Animator with `Speed` (floa
 - **New attacks implement `ICreatureAttack`.** Don't add attack code to `CreatureAI`.
 
 ## Known gaps / TODO
-- **Animations:** animals have no attack, hurt or death clips. Death removes the animal instantly.
+- **Animations:** animals have no attack or hurt clips (death is a ragdoll).
 - **Targets:** animals only target the player. Predator vs. prey (wolves hunting deer) needs target selection in `CreatureAI`; `IDamageable` and the attacks already support any target.
 - **Navigation:** there's no NavMesh. Animals steer with short probes, so they can get stuck in concave obstacles or dense forest.
 - **Unknown attackers:** player weapons don't pass a damage source, so an animal hit by a monster's fireball blames the player.

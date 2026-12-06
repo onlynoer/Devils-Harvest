@@ -28,7 +28,7 @@ Enemies still use `Creature` + `CreatureData` (in `systems/CreatureSystem/`) for
 | `PlayerHitFeedback.cs` | Added to the player automatically when a scene loads. On every hit: camera kick away from the blow, plus shake. Heavy hits also get hit-stop. |
 | `CombatFeedback.cs` | `PlayAt(sound, position, pitch)` one-shot SFX, and `HitStop(seconds)`: a short freeze that never fights the pause menu. |
 
-Related: `PlayerMovement.AddKnockback(Vector3)` (`mobs/player/Player Movement Script.cs`), `Creature.CorpseDuration`.
+Related: `PlayerMovement.AddKnockback(Vector3)` (`mobs/player/Player Movement Script.cs`), and death/bodies in the CreatureSystem README.
 
 ## How an enemy thinks
 
@@ -41,12 +41,12 @@ Related: `PlayerMovement.AddKnockback(Vector3)` (`mobs/player/Player Movement Sc
 | **Stagger** | Interrupted: by enough damage (*Poise*) or by charging into a wall. |
 | **PhaseShift** | Entering a new phase, e.g. the enrage roar. Can't be staggered during it. |
 | **Return** | Gave up (*Give Up Distance* / *Leash Radius*). Walks home and ignores the player for 4 s unless hurt. |
-| **Dead** | Plays *Death State*, holds the pose, sinks, and is removed after *Corpse Duration*. |
+| **Dead** | Stops everything. `Creature` turns the body into a ragdoll the player can carry (see the CreatureSystem README). |
 
 **Noticing the player:**
 - It **sees** the player within *Sight Range*, inside its *Sight Angle* (only while calm), with line of sight.
 - It **senses** the player within *Sense Range* in any direction, even without line of sight.
-- **Getting hurt** always makes it fight.
+- **Getting hurt** always makes it fight. It turns on whoever hurt it only if that's something with health (the player, an animal); hazards such as arena eruptions or lava never become its target.
 - When it starts fighting, other enemies within *Alert Allies Radius* join in.
 
 **Picking a move:** after each move it waits *Time Between Moves*. Then it picks at random, weighted by **Weight**, among moves that are:
@@ -80,6 +80,7 @@ Each hit is a **Circle** (centred *Forward Offset* in front of the enemy) or a *
 - **Contact:** the first hit lands the moment something is in its area, and the enemy stops dead.
 - **Walls:** running into a wall stuns the enemy for **Wall Stun** seconds. That's the player's reward for dodging so it hits a wall.
 - **Missing:** if the rush ends without contact, the hit is checked once more at the end, as the closing strike.
+- **Edges:** with a baked NavMesh, an enemy won't choose a charge whose lane crosses lava or a drop on the way to you, and a rush (or a lunge) stops at the edge of walkable ground instead of carrying on over it. Scenes without a NavMesh behave as before.
 
 ### Projectiles
 - **Spawning:** **Projectile Prefab** spawns at the child named **Projectile Spawn** (or in front of the chest) at **Fire Time**, aimed at the target's body.
@@ -115,7 +116,7 @@ Each hit is a **Circle** (centred *Forward Offset* in front of the enemy) or a *
 - **Enrage at 50% health:** it roars (`Roar` state, with a big shake), then gets 1.3× faster, does 1.25× damage, recovers 40% sooner, and animates 1.15× faster. Frenzy unlocks.
 - **Stagger:** it takes 70 damage within 4 s to stagger the boss, then it's immune for 10 s. The stagger uses the `Stagger` state.
 - **Heavy footsteps:** small camera shake per stride while it runs near you.
-- **Death:** stagger pose, sinks, removed after 4 s.
+- **Death:** ragdolls, and can be carried as a "Devil Boss" body worth 15 meat.
 
 ## The monsters (ready-to-drag prefabs)
 
@@ -127,6 +128,20 @@ Each hit is a **Circle** (centred *Forward Offset* in front of the enemy) or a *
 
 - **Variants, not edits:** these are **variants** of `Monster37_01` / `Monster38_01`, which are left untouched. The scene copies of those originals in `DevilsHarvest_Island` and `K_Testing` add their own Animator, CharacterController and Creature. Putting those components on the originals would give those copies two of each.
 - **What each variant contains:** Animator (`MonsterAnimator` + the model's avatar), CharacterController, Creature (`miniRedDevilData`), EnemyMotor and EnemyBrain.
+
+### Island versions
+`DevilsHarvest_Island` uses the same prefabs with island-tuned profiles (scene overrides on `EnemyBrain ▸ Profile`). The values are carried over from the old playtested AI:
+
+| Island enemy | Prefab | Profile | Notes |
+|---|---|---|---|
+| `Monster39_01` (the giant) | `Monster39_Boss` at **4× scale** | `Boss1/IslandGiantProfile` | Sees you from 56 m, runs at 10.5 m/s, 1.4× damage, heavy footstep shake. Uses `Giant_Charge` instead of the normal charge; at 4× that's a 24 m/s rush down a 29 m lane. |
+| `Monster37_01` | `Monster37_Melee` | `data/Island/IslandMeleeProfile` | **Attacks on sight** (17 m), as playtested. 2.2× damage, runs at 9 m/s, and `Monster_Pounce_Long` lunges from up to 9 m. |
+| `Monster38_01` | `Monster38_Shooter` | `data/Island/IslandShooterProfile` | Keeps 8–17 m away, 2× damage. `Monster_Fireball_Long` reaches 19 m. |
+| `Shelter sentinel` | `Monster38_Shooter` | `data/Island/IslandSentinelProfile` | Guards its post: 11 m leash, barely wanders. |
+
+### Size and damage scaling
+- **Scaled enemies:** an enemy's scale multiplies its move ranges, hit areas, telegraphs, and lunge and charge speeds. Moves are authored at scale 1, so a 4× giant reaches and smashes like a giant without separate moves. Movement speeds come from the profile and are **not** scaled; tune them there.
+- **Damage Multiplier** (EnemyProfile) multiplies every move's damage, so a tougher variant can reuse the same moves.
 
 ### Group behaviour options (EnemyProfile)
 - **Engage On Sight** off = passive until hurt. A passive enemy only answers alerts from enemies with the **same profile**, so hitting one devil brings its pack, but a shooter spotting you doesn't.
@@ -154,6 +169,7 @@ States are played by name with a crossfade, so **no transitions or parameters ar
    - **Use Geometry = Render Meshes**, so CharacterControllers don't punch holes in the mesh.
    - Click **Bake**, and re-bake when the level changes.
    - Without a NavMesh, enemies walk straight at their target.
+   - **Big enemies:** each enemy plans on the largest NavMesh agent type its body fits (**Navigation ▸ Agents**). A boss-sized body on a human-sized NavMesh routes through gaps it can't fit and wedges against rocks. So for a big enemy, add an agent type of about its radius (the Boss Arena has **Giant**, radius 1.3), add a second NavMesh Surface for that agent, and bake both. Where that mesh isn't baked, the enemy falls back to the default agent.
 
 ### Make a new attack
 - **Create:** **Create ▸ Creatures ▸ Enemy Move**.
@@ -188,11 +204,10 @@ Everything an enemy needs is **already on its prefab**. Nothing is created mid-f
 - **New attack styles** go in `EnemyMove` and `EnemyBrain.UpdateMove`, not in per-enemy scripts.
 
 ## Legacy scripts
-`BossAI`, `MonsterAI` and `FireShooterAI` (in `systems/CreatureSystem/`) still work, and are still used in `DevilsHarvest_Island` and `K_Testing`. They'll be replaced scene by scene.
+`BossAI`, `MonsterAI` and `FireShooterAI` have been **removed**. Every enemy now uses `EnemyBrain`.
 
-In `DevilsHarvest_Island`, the **Player** field on all three is empty. `BossAI` and `FireShooterAI` do nothing without it, and `MonsterAI` only wanders. `EnemyBrain` finds the player by itself.
+The playtest suite (`Assets/Tests`, compiled only with the `HARVEST_PLAYTEST` define) finds enemies by name and `EnemyBrain`. Its old-AI-only pressure checks (`HarvestReview.Pressure.cs`, routes `encounter-*` / `passing-*`) were deleted.
 
 ## Known gaps / TODO
-- **Animations:** no real death clip yet. Death uses the stagger pose and sinks.
 - **Telegraph visibility:** it's drawn as outlines. From first person, a circle centred under you mostly shows its edge, so a filled ground decal would read better.
 - **Jumping over slams:** hit areas are checked in 2D (within ±3.5 m height), so jumping doesn't dodge a slam.

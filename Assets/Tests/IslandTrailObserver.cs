@@ -43,7 +43,7 @@ public sealed class IslandTrailObserver : MonoBehaviour
         var cam = gun.playerCamera.transform;
         var target = gun.CurrentInteractable as Component;
         var movement = player.GetComponent<PlayerMovement>();
-        string actors = string.Join("|", hostiles.Where(h => h).Select(h => h.name + ":" + Pos(h.GetComponent<CharacterController>().enabled ? h.GetComponent<CharacterController>().bounds.center : h.transform.position) + ":" + h.enabled + ":" + h.GetComponent<CharacterController>().enabled + ":" + (h.TryGetComponent(out BossAI b) && b.IsEngaged)));
+        string actors = string.Join("|", hostiles.Where(h => h).Select(h => h.name + ":" + Pos(h.GetComponent<CharacterController>().enabled ? h.GetComponent<CharacterController>().bounds.center : h.transform.position) + ":" + h.enabled + ":" + h.GetComponent<CharacterController>().enabled + ":" + (h.TryGetComponent(out EnemyBrain b) && b.IsEngaged)));
         var drops = string.Join("|", FindObjectsByType<MeatPickup>().Select(m => Pos(m.transform.position)));
         Debug.Log($"TRAIL {Time.time:F3} {Pos(player.transform.position)} {Pos(cam.position)} {Pos(cam.eulerAngles)} {Pos(movement.GetComponent<CharacterController>().velocity)} {player.CurrentHealth} {gun.LoadedAmmo} {gun.IsAiming} {gun.GetComponent<HarvestTrade>().Meat} {actors} drops={drops} aim={(target ? target.name : "-")}");
     }

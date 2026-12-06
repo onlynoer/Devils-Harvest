@@ -11,6 +11,8 @@ public class PlayerMovement : MonoBehaviour
     public float sprintMultiplier = 1.5f;
 
     public bool IsSprinting { get; private set; }
+    /// <summary>Standing on ground this frame (from the player's own move, more reliable than CharacterController.isGrounded).</summary>
+    public bool IsGrounded => isGrounded;
     private CharacterController controller;
     [SerializeField] private AudioSource footfall;
     private float stepTravel;

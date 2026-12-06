@@ -24,6 +24,8 @@ public sealed class WeaponSystem : MonoBehaviour
     [Min(0f)] public float pickupRange = 4f;
     [Tooltip("Distance in front of the camera where dropped items spawn.")]
     [Min(0f)] [SerializeField] private float dropDistance = 2f;
+    [Tooltip("How hard a carried body is thrown along your view when you drop it (m/s).")]
+    [Min(0f)] [SerializeField] private float bodyThrowSpeed = 6f;
 
     [Header("Unarmed")]
     [Tooltip("Fists shown and used when the selected slot holds no weapon. Optional.")]
@@ -120,6 +122,7 @@ public sealed class WeaponSystem : MonoBehaviour
         inventory = GetComponent<WeaponInventory>();
         player = GetComponent<Player>();
         weaponAudio = Audio;
+        if (GetComponent<ConsumableDrinker>() == null) gameObject.AddComponent<ConsumableDrinker>(); // potions in the hotbar
         if (playerCamera != null)
         {
             look = playerCamera.GetComponent<FirstPersonLook>();
@@ -281,6 +284,22 @@ public sealed class WeaponSystem : MonoBehaviour
         Quaternion rotation = Quaternion.LookRotation(origin.forward, Vector3.up);
         if (weapon != null) rotation *= Quaternion.Euler(weapon.equippedRotation);
 
+        // A carried body is thrown as a ragdoll along where you're looking (up, down or straight ahead).
+        if (definition is CreatureBodyItem body)
+        {
+            Vector3 look = origin.forward;
+            // Start it out in front, but never inside a wall or the ground you're facing.
+            float reach = dropDistance;
+            if (Physics.SphereCast(origin.position, .3f, look, out RaycastHit blocked, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                reach = Mathf.Max(.4f, blocked.distance - .2f);
+            Vector3 throwFrom = origin.position + look * reach;
+            Vector3 flat = Vector3.ProjectOnPlane(look, Vector3.up);
+            if (flat.sqrMagnitude < .01f) flat = transform.forward;
+            Quaternion sideways = Quaternion.LookRotation(Vector3.Cross(Vector3.up, flat.normalized), Vector3.up);
+            body.SpawnBody(throwFrom, sideways, look * bodyThrowSpeed + Vector3.up * 1.5f);
+            return null;
+        }
+
         return WeaponPickup.SpawnWorldPickup(definition, item.LoadedAmmo, position, rotation, item.ReserveAmmo, item.OriginId);
     }
 
@@ -297,6 +316,13 @@ public sealed class WeaponSystem : MonoBehaviour
         if (equippedVisual != null) Destroy(equippedVisual);
         equippedVisual = null;
         renderedInstance = selected;
+
+        if (selected?.ItemDefinition is CreatureBodyItem carried && hand != null)
+        {
+            equippedVisual = CreateHeldBody(carried);
+            ApplyEquippedPose();
+            return;
+        }
 
         WeaponData weapon = selected != null ? selected.Definition : null;
         if (weapon == null || weapon.ModelPrefab == null || hand == null) return;
@@ -318,6 +344,14 @@ public sealed class WeaponSystem : MonoBehaviour
     private void ApplyEquippedPose()
     {
         if (equippedVisual == null || swing.IsSwinging) return;
+        if (renderedInstance?.ItemDefinition is CreatureBodyItem carried)
+        {
+            Transform held = equippedVisual.transform;
+            held.localPosition = carried.heldPosition;
+            held.localRotation = Quaternion.Euler(carried.heldRotation);
+            held.localScale = Vector3.one * carried.heldScale;
+            return;
+        }
         WeaponData weapon = renderedInstance != null ? renderedInstance.Definition : null;
         if (weapon == null) return;
         Transform model = equippedVisual.transform;
@@ -341,6 +375,76 @@ public sealed class WeaponSystem : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// True while a carried body, a potion (shown by <see cref="ConsumableDrinker"/>) or any other held non-weapon is
+    /// in the hands, so the fists stay hidden.
+    /// </summary>
+    public bool IsHoldingItem => equippedVisual != null && renderedInstance?.Definition == null ||
+                                 Inventory.Selected?.ItemDefinition is ConsumableItem;
+
+    /// <summary>
+    /// A carried body shown in the hands: a copy of the creature with everything but its looks stripped off, so it
+    /// never wakes up (no AI, sounds, secrets, collisions or physics). Built under an inactive parent so none of the
+    /// creature's scripts run even for a frame.
+    /// </summary>
+    private GameObject CreateHeldBody(CreatureBodyItem carried)
+    {
+        if (carried.bodyPrefab == null) return null;
+        var holder = new GameObject(carried.DisplayName + " (Held)");
+        holder.SetActive(false);
+        holder.transform.SetParent(hand, false);
+        var model = Instantiate(carried.bodyPrefab, holder.transform);
+        model.transform.localPosition = Vector3.zero;
+        model.transform.localRotation = Quaternion.identity;
+
+        // Scripts first (dependents before what they require), then the physical parts.
+        StripScripts(model);
+        foreach (var c in model.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+        foreach (var rb in model.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(rb);
+        foreach (var source in model.GetComponentsInChildren<AudioSource>(true)) DestroyImmediate(source);
+        foreach (var line in model.GetComponentsInChildren<LineRenderer>(true)) line.gameObject.SetActive(false);
+
+        holder.SetActive(true);
+        // Hold the creature's idle pose, then stop animating: a carried body doesn't move on its own.
+        foreach (var animator in model.GetComponentsInChildren<Animator>(true))
+        {
+            if (animator.runtimeAnimatorController != null) animator.Update(0f);
+            animator.enabled = false;
+        }
+        return holder;
+    }
+
+    /// <summary>
+    /// Removes every script from a copy, each pass removing only scripts nothing else still requires
+    /// (e.g. EnemyBrain before the Creature it needs), so Unity never refuses a removal.
+    /// </summary>
+    private static void StripScripts(GameObject root)
+    {
+        for (int pass = 0; pass < 8; pass++)
+        {
+            var scripts = root.GetComponentsInChildren<MonoBehaviour>(true);
+            if (scripts.Length == 0) return;
+            var required = new System.Collections.Generic.HashSet<System.Type>();
+            foreach (var script in scripts)
+            {
+                if (script == null) continue;
+                foreach (RequireComponent need in script.GetType().GetCustomAttributes(typeof(RequireComponent), true))
+                {
+                    if (need.m_Type0 != null) required.Add(need.m_Type0);
+                    if (need.m_Type1 != null) required.Add(need.m_Type1);
+                    if (need.m_Type2 != null) required.Add(need.m_Type2);
+                }
+            }
+            foreach (var script in scripts)
+            {
+                if (script == null) continue;
+                bool needed = false;
+                foreach (var type in required) if (type.IsInstanceOfType(script)) { needed = true; break; }
+                if (!needed) DestroyImmediate(script);
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- Attacking
 
     private void UseWeapon()
@@ -348,7 +452,7 @@ public sealed class WeaponSystem : MonoBehaviour
         WeaponInstance item = inventory.Selected;
         if (item == null || item.Definition == null)
         {
-            if (fists != null) fists.TryPunch();
+            if (fists != null && !IsHoldingItem) fists.TryPunch(); // hands are full while carrying a body
             return;
         }
         switch (item.Definition.useType)

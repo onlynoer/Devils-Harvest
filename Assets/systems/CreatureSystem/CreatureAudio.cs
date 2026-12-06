@@ -36,7 +36,7 @@ public sealed class CreatureAudio : MonoBehaviour
     {
         data = profile;
         herdAnimal = GetComponent<CreatureAI>() != null;
-        // The enabled fighting brain (an old BossAI may sit disabled next to a new EnemyBrain).
+        // The enabled fighting brain, if this creature has one.
         foreach (ICombatBrain brain in GetComponents<ICombatBrain>())
             if (brain is Behaviour behaviour && behaviour.enabled) { boss = brain; break; }
         controller = GetComponent<CharacterController>();

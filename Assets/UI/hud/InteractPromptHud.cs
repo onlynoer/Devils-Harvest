@@ -59,6 +59,7 @@ public sealed class InteractPromptHud : MonoBehaviour
     {
         binding = GameInput.GetBindingText(GameAction.Interact);
         lastAction = null;
+        lastDrink = null;
     }
     private bool lastCanInteract;
 
@@ -69,8 +70,31 @@ public sealed class InteractPromptHud : MonoBehaviour
         lastAction = null;
     }
 
+    private ConsumableDrinker drinker;
+    private ConsumableItem lastDrink;
+
+    /// <summary>Holding a potion with nothing to pick up in view: "Hold [E] to drink ...", with the hold bar.</summary>
+    private bool ShowDrinkPrompt()
+    {
+        if (weaponSystem == null || !weaponSystem.isActiveAndEnabled) return false;
+        if (drinker == null) drinker = weaponSystem.GetComponent<ConsumableDrinker>();
+        ConsumableItem held = drinker != null && (drinker.IsDrinking || drinker.CanDrinkNow) ? drinker.Held : null;
+        if (held == null) { lastDrink = null; return false; }
+        if (panel != null && !panel.activeSelf) panel.SetActive(true);
+        SetHoldBar(drinker.IsDrinking, drinker.Progress);
+        if (held != lastDrink && label != null)
+        {
+            label.text = $"Hold [{binding}] to {held.Prompt}";
+            label.color = availableColor;
+        }
+        lastDrink = held;
+        lastAction = null; // re-show the normal prompt as soon as it applies again
+        return true;
+    }
+
     private void LateUpdate()
     {
+        if (ShowDrinkPrompt()) return;
         IInteractable target = weaponSystem != null && weaponSystem.isActiveAndEnabled ? weaponSystem.CurrentInteractable : null;
         bool hint = target == null;
         if (hint && weaponSystem != null && weaponSystem.isActiveAndEnabled) target = weaponSystem.NearbyInteraction;
@@ -96,7 +120,10 @@ public sealed class InteractPromptHud : MonoBehaviour
         if (hint)
         {
             string description = target is MeatPickup ? "Dropped meat" :
+                target is CreatureBody body ? body.DisplayName :
                 target is WeaponPickup pickup && pickup.Definition != null ? pickup.Definition.DisplayName :
+                target is PowerupPickup potion && potion.Item != null ? potion.Item.DisplayName :
+                target is PowerupPickup boost && boost.Powerup != null ? boost.Powerup.DisplayName :
                 target is AltarOffering ? "Offering altar" : target is DevilDealer ? "Devil Dealer" : "Ammo";
             label.text = description + " nearby  /  Look toward it";
         }

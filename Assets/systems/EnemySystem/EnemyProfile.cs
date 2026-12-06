@@ -45,6 +45,8 @@ public class EnemyProfile : ScriptableObject
     public Vector2 wanderTime = new Vector2(3f, 7f);
 
     [Header("Fighting")]
+    [Tooltip("Multiplies the damage of every move (melee hits and projectiles), e.g. a tougher variant of the same monster.")]
+    [Min(0f)] public float damageMultiplier = 1f;
     [Tooltip("Random pause after each move before picking the next one (seconds, min/max).")]
     public Vector2 timeBetweenMoves = new Vector2(.5f, 1.2f);
     [Tooltip("Gap it tries to keep (min/max). 0/0 = close in to the range of its moves (melee).")]
@@ -69,14 +71,6 @@ public class EnemyProfile : ScriptableObject
     [Min(0f)] public float staggerDuration = .8f;
     [Tooltip("Seconds after a stagger before it can be staggered again.")]
     [Min(0f)] public float staggerImmunity = 4f;
-
-    [Header("Death")]
-    [Tooltip("Animator state played on death. Empty = none.")]
-    public string deathState = "";
-    [Tooltip("Seconds the body stays before it is removed.")]
-    [Min(0f)] public float corpseDuration = 0f;
-    [Tooltip("Sinks into the ground while the body stays.")]
-    public bool sinkCorpse = true;
 
     [Header("Animator")]
     [Tooltip("Float parameter for the walk/run blend (0 idle, 0.5 walk, 1 run).")]

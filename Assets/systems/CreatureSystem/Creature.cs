@@ -1,19 +1,18 @@
 using System;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.Animations;
-using UnityEngine.Playables;
 
 public class Creature : MonoBehaviour, IDamageable
 {
     public CreatureData creatureData;
-    [Tooltip("Optional death animation, played on the model's own Animator while the body tips over. " +
-             "Works with the monsters' generic clips (e.g. Monster38_Die01).")]
-    public AnimationClip deathClip;
-    private PlayableGraph deathGraph;
+    [Tooltip("Body item for this creature when it differs from its Creature Data's (e.g. two monsters sharing one data asset). Empty = use the data's.")]
+    public CreatureBodyItem bodyItem;
 
     [Tooltip("Testing: always apply this secret (index into Creature Data > Secrets). -1 = roll normally.")]
     public int forceSecretIndex = -1;
+
+    /// <summary>Set while a dropped body item spawns its creature, so it starts dead instead of alive.</summary>
+    public static bool SpawningBody { get; set; }
 
     public CreatureAudio Sounds { get; private set; }
     /// <summary>The secret rolled at spawn, or null.</summary>
@@ -21,14 +20,11 @@ public class Creature : MonoBehaviour, IDamageable
     public float CurrentHealth => currentHealth;
     public float MaxHealth { get; private set; }
     public float HealthFraction => MaxHealth > 0f ? currentHealth / MaxHealth : 0f;
-    public bool IsAlive => creatureData != null && currentHealth > 0f;
-    /// <summary>Seconds the body stays after death before it's removed (set by EnemyBrain for its own death).</summary>
-    public float CorpseDuration { get; set; }
-    /// <summary>
-    /// True when Creature plays the death itself (death clip + fall). False when an EnemyBrain without a death
-    /// clip handles it (its stagger pose + sink).
-    /// </summary>
-    public bool PlaysOwnDeath => deathClip != null || GetComponent<EnemyBrain>() == null;
+    public bool IsAlive => creatureData != null && currentHealth > 0f && !IsBody;
+    /// <summary>True once this creature is a ragdoll body (killed, or dropped from the hotbar).</summary>
+    public bool IsBody { get; private set; }
+    /// <summary>What the player carries after picking this body up.</summary>
+    public CreatureBodyItem BodyItem => bodyItem != null ? bodyItem : creatureData != null ? creatureData.bodyItem : null;
     /// <summary>Species temperament, or the secret's when one is active.</summary>
     public CreatureTemperament Temperament =>
         ActiveSecret != null ? ActiveSecret.temperament : creatureData != null ? creatureData.temperament : CreatureTemperament.Passive;
@@ -38,6 +34,8 @@ public class Creature : MonoBehaviour, IDamageable
     public event Action<Creature> Died;
 
     private float currentHealth;
+    private Vector3 lastHitDirection;
+    private float lastHitAmount;
 
     // Damage flash uses a property block instead of renderer.material, which would copy every material of every
     // creature at spawn (extra memory, and the copies can't batch with the originals).
@@ -56,6 +54,12 @@ public class Creature : MonoBehaviour, IDamageable
             return;
         }
 
+        if (SpawningBody)
+        {
+            MaxHealth = creatureData.maxHealth;
+            return; // a dropped body: no secret roll, no health; BecomeBody follows right away
+        }
+
         RollSecret();
         MaxHealth = creatureData.maxHealth * (ActiveSecret != null ? ActiveSecret.healthMultiplier : 1f);
         currentHealth = MaxHealth;
@@ -63,7 +67,7 @@ public class Creature : MonoBehaviour, IDamageable
 
     void Start()
     {
-        if (creatureData == null) return;
+        if (creatureData == null || IsBody) return;
 
         if (creatureData.call != null)
         {
@@ -119,13 +123,9 @@ public class Creature : MonoBehaviour, IDamageable
         );
 
         currentHealth -= actualDamage;
-        MonsterAI monsterAI = GetComponent<MonsterAI>();
-        if (monsterAI != null)
-        {
-            monsterAI.Provoke();
-        }
-        if (currentHealth > 0f && actualDamage > 0f && TryGetComponent(out BossAI boss)) boss.AlertToHit();
         currentHealth = Mathf.Max(currentHealth, 0f);
+        lastHitDirection = damageDirection;
+        lastHitAmount = damage;
 
         Debug.Log(
             creatureData.creatureName +
@@ -189,65 +189,42 @@ public class Creature : MonoBehaviour, IDamageable
         Died?.Invoke(this);
         if (Sounds != null) Sounds.Die();
         if (TryGetComponent(out ArmedCreature armed)) armed.DropWeapon();
-        if (creatureData.meatDrop != null && creatureData.lootAmount > 0)
-        {
-            Vector3 position = transform.position;
-            var terrain = Terrain.activeTerrain;
-            if (terrain != null) position.y = terrain.transform.position.y + terrain.SampleHeight(position);
-            var drop = Instantiate(creatureData.meatDrop, position, transform.rotation);
-            drop.SetYield(creatureData.lootAmount);
-        }
 
-        if (!PlaysOwnDeath)
-        {
-            Destroy(gameObject, CorpseDuration); // EnemyBrain animates and sinks the body itself
-            return;
-        }
+        // Knocked along the killing blow: harder hits throw the body further.
+        Vector3 push = Vector3.ProjectOnPlane(lastHitDirection, Vector3.up);
+        if (push.sqrMagnitude < .001f) push = -transform.forward;
+        float speed = Mathf.Clamp(1.5f + lastHitAmount * .06f, 1.5f, 7f);
+        BecomeBody(push.normalized * speed + Vector3.up * 1.2f, poseFirst: false);
+    }
 
-        foreach (var behaviour in GetComponentsInChildren<MonoBehaviour>())
+    /// <summary>
+    /// Turns this creature into a ragdoll body the player can pick up: its AI, animation and movement stop and its
+    /// skeleton goes limp. Used on death, and when a carried body is dropped (<paramref name="poseFirst"/> puts the
+    /// skeleton in its idle pose before it goes limp, since a freshly spawned body was never animated).
+    /// </summary>
+    public void BecomeBody(Vector3 velocity, bool poseFirst)
+    {
+        if (IsBody) return;
+        IsBody = true;
+        currentHealth = 0f;
+
+        if (flashCoroutine != null) StopCoroutine(flashCoroutine);
+        if (renderers != null)
+            foreach (var r in renderers) if (r != null) r.SetPropertyBlock(null);
+
+        foreach (var animator in GetComponentsInChildren<Animator>(true))
         {
+            if (poseFirst && animator.enabled && animator.runtimeAnimatorController != null) animator.Update(0f);
+            animator.enabled = false;
+        }
+        foreach (var behaviour in GetComponentsInChildren<MonoBehaviour>(true))
             if (behaviour != this) behaviour.enabled = false;
-        }
-        foreach (var collider in GetComponentsInChildren<Collider>()) collider.enabled = false;
-        StartCoroutine(Fall());
-    }
+        if (TryGetComponent(out CharacterController controller)) controller.enabled = false;
 
-    private IEnumerator Fall()
-    {
-        var skin = GetComponentInChildren<SkinnedMeshRenderer>();
-        var animator = skin != null && skin.rootBone != null ? skin.rootBone.GetComponentInParent<Animator>() : null;
-        // Imported island monsters have an outer gameplay Animator and an inner model rig.
-        // The death clip paths start at the model, so give only that Animator the pose.
-        foreach (var other in GetComponentsInChildren<Animator>())
-            if (other != animator || deathClip == null) other.enabled = false;
-        float duration = .8f;
-        if (animator != null && deathClip != null)
-        {
-            animator.applyRootMotion = false;
-            deathGraph = PlayableGraph.Create("Creature death");
-            deathGraph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
-            var clip = AnimationClipPlayable.Create(deathGraph, deathClip);
-            var output = AnimationPlayableOutput.Create(deathGraph, "Death", animator);
-            output.SetSourcePlayable(clip);
-            duration = Mathf.Clamp(deathClip.length, .52f, 1.15f);
-            clip.SetSpeed(deathClip.length / duration);
-            deathGraph.Play();
-        }
-        // Tip around the grounded root immediately, including clips with a long upright lead-in.
-        var upright = transform.rotation;
-        var fallen = upright * Quaternion.Euler(4f, 0f, 82f);
-        for (float t = 0f; t < .45f; t += Time.deltaTime)
-        {
-            transform.rotation = Quaternion.Slerp(upright, fallen, Mathf.SmoothStep(0f, 1f, t / .45f));
-            yield return null;
-        }
-        transform.rotation = fallen;
-        yield return new WaitForSeconds(duration - .45f);
-        Destroy(gameObject);
-    }
-
-    private void OnDestroy()
-    {
-        if (deathGraph.IsValid()) deathGraph.Destroy();
+        var parts = CreatureRagdoll.Activate(gameObject, velocity);
+        var body = gameObject.AddComponent<CreatureBody>();
+        body.Setup(BodyItem, parts);
+        if (BodyItem == null)
+            Debug.LogWarning(name + " has no body item (set Creature Data ▸ Body Item), so its body can't be picked up.", this);
     }
 }

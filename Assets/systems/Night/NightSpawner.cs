@@ -1,0 +1,175 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+/// <summary>
+/// Night brings the devils out. As <see cref="IslandNight.Night"/> rises, enemies spawn around the player, out of
+/// sight and beyond the fog, some hunting the player straight away (hunters track the player relentlessly until
+/// they reach camp or dawn breaks). More come near corrupted ground (the wasteland).
+/// The camp stays safe: nothing spawns near it. At dawn the stragglers slip away (despawn out of view).
+/// </summary>
+public sealed class NightSpawner : MonoBehaviour
+{
+    [System.Serializable]
+    public class Spawn
+    {
+        public EnemyBrain prefab;
+        [Min(0f)] public float weight = 1f;
+    }
+
+    public Spawn[] enemies = new Spawn[0];
+
+    [Header("How many")]
+    [Tooltip("Night value (0–1) where spawning starts.")]
+    [Range(0f, 1f)] public float startAtNight = .35f;
+    [Tooltip("Most night enemies alive at once at the start of the night and at deep night.")]
+    public Vector2Int maxAlive = new Vector2Int(2, 7);
+    [Tooltip("Seconds between spawns at the start of the night and at deep night.")]
+    public Vector2 spawnEvery = new Vector2(30f, 11f);
+    [Tooltip("Chance a new spawn comes straight for the player instead of prowling.")]
+    [Range(0f, 1f)] public float huntChance = .5f;
+
+    [Header("Where")]
+    [Tooltip("Spawn distance from the player (m): beyond the night fog, out of view.")]
+    public Vector2 spawnDistance = new Vector2(48f, 75f);
+    [Tooltip("Nothing spawns within this distance of a safe zone (m).")]
+    [Min(0f)] public float safeRadius = 70f;
+    public Transform[] safeZones = new Transform[0];
+    [Tooltip("Places that count as corrupted: spawning near them is twice as frequent and allows a bigger crowd.")]
+    public Transform[] corruptedZones = new Transform[0];
+    [Min(0f)] public float corruptedRadius = 180f;
+    [Tooltip("Night enemies further than this from the player (and not fighting) are recycled (m).")]
+    [Min(20f)] public float despawnDistance = 150f;
+
+    [Header("Debug")]
+    public bool logSpawns;
+
+    /// <summary>The night enemies alive now.</summary>
+    public IReadOnlyList<EnemyBrain> Alive => alive;
+
+    private readonly List<EnemyBrain> alive = new List<EnemyBrain>();
+    private readonly HashSet<EnemyBrain> hunters = new HashSet<EnemyBrain>();
+    private float nextScentAt;
+    private Player player;
+    private Camera view;
+    private float nextSpawnAt;
+
+    private void Start()
+    {
+        player = FindAnyObjectByType<Player>();
+        nextSpawnAt = Time.time + 5f;
+    }
+
+    private void Update()
+    {
+        if (player == null) { player = FindAnyObjectByType<Player>(); if (player == null) return; }
+        if (view == null) view = Camera.main;
+        alive.RemoveAll(b => b == null || !b.isActiveAndEnabled && b.CurrentState == EnemyBrain.State.Dead);
+        float night = IslandNight.Value;
+        Vector3 at = player.transform.position;
+
+        // recycle the far-off and, at dawn, the unseen
+        for (int i = alive.Count - 1; i >= 0; i--)
+        {
+            EnemyBrain b = alive[i];
+            if (b.CurrentState == EnemyBrain.State.Dead) { alive.RemoveAt(i); continue; }
+            float d = Vector3.Distance(b.transform.position, at);
+            bool unseen = !InView(b.transform.position + Vector3.up);
+            if ((d > despawnDistance && !b.IsEngaged) || (night < startAtNight * .5f && unseen && d > 25f))
+            {
+                alive.RemoveAt(i);
+                Destroy(b.gameObject);
+            }
+        }
+
+        // hunters keep the player's scent all night: whenever one loses track, it's pointed at them again
+        hunters.RemoveWhere(b => b == null || b.CurrentState == EnemyBrain.State.Dead);
+        if (Time.time >= nextScentAt)
+        {
+            nextScentAt = Time.time + 3f;
+            bool hunting = night >= startAtNight && !player.IsDead && !Near(safeZones, at, safeRadius * .6f);
+            foreach (EnemyBrain h in hunters)
+            {
+                if (hunting && (!h.IsEngaged || !h.Relentless)) h.ForceEngage(player.transform, true);
+                else if (!hunting && h.Relentless) h.Disengage(); // the player made it to camp (or dawn came): they lose the trail
+            }
+        }
+
+        if (night < startAtNight || player.IsDead || enemies.Length == 0) return;
+        float depth = Mathf.InverseLerp(startAtNight, 1f, night);
+        bool corrupted = Near(corruptedZones, at, corruptedRadius);
+        int cap = Mathf.RoundToInt(Mathf.Lerp(maxAlive.x, maxAlive.y, depth) * (corrupted ? 1.4f : 1f));
+        if (alive.Count >= cap || Time.time < nextSpawnAt) return;
+        nextSpawnAt = Time.time + Mathf.Lerp(spawnEvery.x, spawnEvery.y, depth) * (corrupted ? .5f : 1f) * Random.Range(.75f, 1.25f);
+        if (Near(safeZones, at, safeRadius * .6f)) return; // resting at camp: nothing crowds in
+
+        if (!FindSpawnPoint(at, out Vector3 point)) return;
+        EnemyBrain prefab = Pick();
+        if (prefab == null) return;
+        EnemyBrain e = Instantiate(prefab, point, Quaternion.LookRotation(Flat(at - point)));
+        e.name = prefab.name + " (Night)";
+        alive.Add(e);
+        if (Random.value < huntChance * Mathf.Lerp(.6f, 1.2f, depth))
+            StartCoroutine(HuntSoon(e));
+        if (logSpawns) Debug.Log("[Night] spawned " + e.name + " at " + point + " (" + alive.Count + "/" + cap + ")", e);
+    }
+
+    private System.Collections.IEnumerator HuntSoon(EnemyBrain e)
+    {
+        yield return null; // let it Start (sets up its motor) before giving it a target
+        if (e == null) yield break;
+        hunters.Add(e);
+        if (player != null && !player.IsDead) e.ForceEngage(player.transform, true);
+    }
+
+    private bool FindSpawnPoint(Vector3 around, out Vector3 point)
+    {
+        for (int i = 0; i < 24; i++)
+        {
+            Vector2 dir = Random.insideUnitCircle.normalized;
+            Vector3 probe = around + new Vector3(dir.x, 0f, dir.y) * Random.Range(spawnDistance.x, spawnDistance.y);
+            if (!NavMesh.SamplePosition(probe, out NavMeshHit hit, 6f, NavMesh.AllAreas)) continue;
+            if (Near(safeZones, hit.position, safeRadius)) continue;
+            if (InView(hit.position + Vector3.up) && Vector3.Distance(hit.position, around) < (RenderSettings.fog ? RenderSettings.fogEndDistance : 999f)) continue;
+            if (Mathf.Abs(hit.position.y - around.y) > 30f) continue;
+            point = hit.position;
+            return true;
+        }
+        point = default;
+        return false;
+    }
+
+    private EnemyBrain Pick()
+    {
+        float total = 0f;
+        foreach (Spawn s in enemies) if (s.prefab != null) total += s.weight;
+        float r = Random.value * total;
+        foreach (Spawn s in enemies)
+        {
+            if (s.prefab == null) continue;
+            r -= s.weight;
+            if (r <= 0f) return s.prefab;
+        }
+        return null;
+    }
+
+    private bool InView(Vector3 point)
+    {
+        if (view == null) return false;
+        Vector3 vp = view.WorldToViewportPoint(point);
+        return vp.z > 0f && vp.x > -.05f && vp.x < 1.05f && vp.y > -.05f && vp.y < 1.05f;
+    }
+
+    private static bool Near(Transform[] zones, Vector3 at, float radius)
+    {
+        foreach (Transform z in zones)
+            if (z != null && (Flat(z.position - at)).sqrMagnitude < radius * radius) return true;
+        return false;
+    }
+
+    private static Vector3 Flat(Vector3 v)
+    {
+        v.y = 0f;
+        return v.sqrMagnitude < .0001f ? Vector3.forward : v;
+    }
+}

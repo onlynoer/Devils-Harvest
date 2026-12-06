@@ -319,11 +319,16 @@ namespace ithappy.Animals_FREE
 
             public void Animate(in Vector2 axis, float state, float deltaTime)
             {
-                m_Animator.SetFloat(m_VerticalID, m_FlowAxis.magnitude);
-                m_Animator.SetFloat(m_StateID, Mathf.Clamp01(m_FlowState));
+                // Devils Harvest fix: the original stepped a full k_InputFlow * deltaTime toward the target every
+                // frame (via .normalized / Mathf.Sign), so it overshot and flipped around it forever: State
+                // alternated 0 <-> 0.09 and a standing animal's Vert 0.035 <-> 0.055, blending the run/walk pose
+                // in and out each frame (visible jitter). MoveTowards eases at the same speed and stops on target.
+                float step = k_InputFlow * deltaTime;
+                m_FlowAxis = Vector2.ClampMagnitude(Vector2.MoveTowards(m_FlowAxis, Vector2.ClampMagnitude(axis, 1f), step), 1f);
+                m_FlowState = Mathf.MoveTowards(m_FlowState, Mathf.Clamp01(state), step);
 
-                m_FlowAxis = Vector2.ClampMagnitude(m_FlowAxis + k_InputFlow * deltaTime * (axis - m_FlowAxis).normalized, 1f);
-                m_FlowState = Mathf.Clamp01(m_FlowState + k_InputFlow * deltaTime * Mathf.Sign(state - m_FlowState));
+                m_Animator.SetFloat(m_VerticalID, m_FlowAxis.magnitude);
+                m_Animator.SetFloat(m_StateID, m_FlowState);
             }
 
             public void AnimateIK(in Vector3 target, in LookWeight lookWeight)

@@ -6,6 +6,8 @@ public enum PowerupStat
     MoveSpeed,
     JumpHeight,
     Damage,
+    /// <summary>Health regeneration speed (Player). While above 1, regeneration also starts right away, even when just hit.</summary>
+    HealthRegen,
 }
 
 /// <summary>One stat change of a powerup, e.g. Move Speed x1.5.</summary>

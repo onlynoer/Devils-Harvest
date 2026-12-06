@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04eacfd4a6026d645b1dc51f92c40e9e, type: 3}
+  m_Name: Jump Brew
+  m_EditorClassIdentifier: Assembly-CSharp::ConsumableItem
+  itemName: Jump Brew
+  itemPrefab: {fileID: 164688, guid: b32b49582c8c3394bbd30856fe9caee9, type: 3}
+  icon: {fileID: 0}
+  iconRotation: {x: 12, y: -32, z: 0}
+  effect: {fileID: 11400000, guid: 5c0ed8e07acd35345b34ccadc8eb4d36, type: 2}
+  drinkTime: 1.4
+  verb: drink
+  heldPosition: {x: -0.17, y: 0.02, z: -0.17}
+  heldRotation: {x: -6, y: -20, z: 10}
+  heldHeight: 0.14
+  mouthOffset: {x: 0.015, y: -0.085, z: 0.13}
+  drinkTilt: 125
+  worldScale: 1.25
+  openSound:
+    clips:
+    - {fileID: 8300000, guid: b040cc1554691834d966a493f3373829, type: 3}
+    volume: 0.7
+    pitchVariation: 0.08
+  gulpSound:
+    clips:
+    - {fileID: 8300000, guid: ca8b751fcfce14343887c94e09facf31, type: 3}
+    - {fileID: 8300000, guid: 9d78a5158516a0b4aae66fbd910ba114, type: 3}
+    - {fileID: 8300000, guid: 9e9d4237e7c8c57458b80d9836787a32, type: 3}
+    volume: 0.8
+    pitchVariation: 0.1
+  gulpInterval: 0.42

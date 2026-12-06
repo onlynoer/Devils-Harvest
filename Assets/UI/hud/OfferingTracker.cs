@@ -121,7 +121,7 @@ public sealed class OfferingTracker : MonoBehaviour
         heading.color = urgent ? new Color(1,.57f,.40f) : Gold;
         demand.text = day.Result == 1 ? "Offering accepted" : day.Result == 2 ? "Time ran out" :
             expanded ? $"Offer {day.Remaining} meat before nightfall" : $"Offer {day.Remaining} meat at the altar";
-        tally.text = day.Result != 0 ? "Explore   /   Enter for the menu" :
+        tally.text = day.Result != 0 ? $"Explore   /   {GameInput.GetBindingText(GameAction.ReturnToMenu)} for the menu" :
             $"Carried  {day.Carried}     /     Offered  {FirstQuotaDay.RequiredMeat-day.Remaining} of {FirstQuotaDay.RequiredMeat}";
         caption.text = day.Result == 1 ? "ACCEPTED" : day.Result == 2 ? "EXPIRED" : "TIME LEFT";
         clock.text = $"{seconds / 60}:{seconds % 60:00}";

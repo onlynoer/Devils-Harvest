@@ -71,9 +71,11 @@ public class CreatureData : ScriptableObject
     [Min(1f)] public float stepDistance = 14f;
     [Min(.1f)] public float stride = .8f;
 
-    [Header("Loot")]
+    [Header("Body")]
+    [Tooltip("What the player carries after picking up this creature's body (its meat value is set on that asset).")]
+    public CreatureBodyItem bodyItem;
+    [Tooltip("Meat this creature is worth; copied onto its body item when one is made with the Body Item setup.")]
     public int lootAmount = 5;
-    public MeatPickup meatDrop;
 
     [Header("Damage Flash")]
     public Color damageFlashColor = Color.red;

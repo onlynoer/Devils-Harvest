@@ -22,8 +22,19 @@ public sealed class SaveProgress
     public List<DealerWeaponSave> dealerWeapons = new List<DealerWeaponSave>();
     public List<string> exploredCaches = new List<string>();
     public List<SavedBoost> activeBoosts = new List<SavedBoost>();
+    public List<CarriedBodySave> carriedBodies = new List<CarriedBodySave>();
+    /// <summary>Potions in the hotbar (ConsumableItem asset names, under Resources/Consumables).</summary>
+    public List<CarriedBodySave> carriedConsumables = new List<CarriedBodySave>();
     // Game systems can serialize additional versioned progress here without changing this save format.
     public string customData = "{}";
+}
+
+/// <summary>A creature body in a hotbar slot (the CreatureBodyItem asset's name, under Resources/Creature Bodies).</summary>
+[Serializable]
+public sealed class CarriedBodySave
+{
+    public string item;
+    public int slot;
 }
 
 [Serializable]
@@ -242,7 +253,8 @@ public static class SaveGameService
         private void OnDisable() { SceneManager.sceneLoaded -= OnSceneLoaded; }
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name == "MainMenu" || activeSave == null) return;
+            // The Boss Arena is a trip, not a place to continue from: quitting mid-fight resumes on the Island.
+            if (scene.name == "MainMenu" || scene.name == "BossArena" || activeSave == null) return;
             if (activeSave.progress == null) activeSave.progress = new SaveProgress();
             activeSave.progress.currentScene = scene.name;
             SaveActive();

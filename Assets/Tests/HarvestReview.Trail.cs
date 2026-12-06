@@ -13,7 +13,6 @@ public sealed partial class HarvestReview
         var controller = enemy.GetComponent<CharacterController>();
         var at = controller.bounds.center;
         var id = enemy.name;
-        var oldDrops = Object.FindObjectsByType<MeatPickup>().ToList();
         Debug.Log("TRAIL fight " + id + " at " + at + " from " + p.transform.position);
         yield return Walk(XZ(at) + (XZ(p.transform.position) - XZ(at)).normalized * 7f, 1f);
         Face(controller.bounds.center);
@@ -57,27 +56,25 @@ public sealed partial class HarvestReview
 
         Debug.Log("TRAIL gunfight " + id + " hp=" + (enemy ? Hp(enemy) : 0) + " ammo=" + gun.LoadedAmmo);
         Check(!enemy || Hp(enemy) <= 0, "weapon defeated " + id);
-        var colliders = enemy ? enemy.GetComponentsInChildren<Collider>(true) : Array.Empty<Collider>();
-        Check(enemy && !controller.enabled && enemy.GetComponents<MonoBehaviour>().Where(a => a is MonsterAI || a is FireShooterAI).All(a => !a.enabled), id + " movement, attacks and contact disabled at lethal shot");
+        Check(enemy && !controller.enabled && enemy.GetComponents<MonoBehaviour>().Where(a => a is EnemyBrain).All(a => !a.enabled), id + " movement, attacks and contact disabled at lethal shot");
         yield return Frames(14);
-        Check(enemy && Vector3.Angle(enemy.transform.up, Vector3.up) > 65f, id + " visibly fell before cleanup");
+        var body = enemy ? enemy.GetComponent<CreatureBody>() : null;
+        Check(body != null && enemy.IsBody, id + " became a ragdoll body");
         yield return Pic(routeMode + "-" + id + "-death");
         yield return new WaitForSeconds(1.25f);
-        var drops = Object.FindObjectsByType<MeatPickup>().Where(m => !oldDrops.Contains(m)).ToArray();
-        Check(!enemy && colliders.All(c => !c || !c.enabled) && drops.Length == 1, id + " body and colliders gone, one drop after gun kill");
-        var drop = drops[0];
-        yield return Walk(XZ(drop.transform.position) + (XZ(p.transform.position) - XZ(drop.transform.position)).normalized * 1.45f);
-        yield return Target(drop);
-        int carried = trade.Meat;
+        var at = body.GetComponentInChildren<Rigidbody>() ? body.GetComponentInChildren<Rigidbody>().position : body.transform.position;
+        yield return Walk(XZ(at) + (XZ(p.transform.position) - XZ(at)).normalized * 1.45f);
+        yield return Target(body);
+        int carried = trade.CarriedBodyMeat;
         yield return Press(Key.E);
-        Check(!drop && trade.Meat == carried + 5, "five meat collected after " + id + " cleanup");
+        Check(!body && trade.CarriedBodyMeat == carried + 5, "picked up " + id + "'s body (worth five meat)");
     }
 
     static IEnumerator IslandTrail()
     {
-        var boss = Object.FindAnyObjectByType<BossAI>();
-        var melee = Object.FindObjectsByType<MonsterAI>().Single(m => m.name == "Monster37_01");
-        var caster = Object.FindObjectsByType<FireShooterAI>().Single(c => c.name == "Monster38_01");
+        var boss = Object.FindObjectsByType<EnemyBrain>().Single(b => b.name == "Monster39_01");
+        var melee = Object.FindObjectsByType<EnemyBrain>().Single(m => m.name == "Monster37_01");
+        var caster = Object.FindObjectsByType<EnemyBrain>().Single(c => c.name == "Monster38_01");
         var bossStart = boss.transform.position;
         foreach (var wp in BeachTrail.Split(',').Select(ParsePoint))
         {
@@ -85,7 +82,7 @@ public sealed partial class HarvestReview
             if (routeMode == "saddle") continue;
             if (wp == new Vector2(369, 244))
             {
-                var guard = Object.FindObjectsByType<FireShooterAI>().Single(c => c.name == "Shelter sentinel");
+                var guard = Object.FindObjectsByType<EnemyBrain>().Single(c => c.name == "Shelter sentinel");
                 yield return Walk(new Vector2(386, 250), 1f);
                 Face(guard.transform.position + Vector3.up);
                 yield return Pic("trapper-scout");
@@ -135,7 +132,7 @@ public sealed partial class HarvestReview
         Player();
         var cache = Object.FindObjectsByType<PowerupPickup>(FindObjectsInactive.Include).Single(r => r.cacheId == "trapper");
         Check(!cache.gameObject.activeSelf && trade.Meat == meat, "shelter reward and balance unchanged through Load Game");
-        var giant = Object.FindAnyObjectByType<BossAI>();
+        var giant = Object.FindObjectsByType<EnemyBrain>().Single(b => b.name == "Monster39_01");
         foreach (var wp in BeachTrail.Split(',').Select(ParsePoint))
             yield return Walk(wp);
         foreach (var wp in SaddleTrail.Split(',').Select(ParsePoint))
@@ -155,7 +152,7 @@ public sealed partial class HarvestReview
         }
     }
 
-    static IEnumerator TestGiant(BossAI boss)
+    static IEnumerator TestGiant(EnemyBrain boss)
     {
         yield return Walk(new Vector2(815, 604), 1.5f);
         var hp = p.CurrentHealth;

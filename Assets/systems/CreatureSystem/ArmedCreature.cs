@@ -151,6 +151,8 @@ public sealed class ArmedCreature : MonoBehaviour, ICreatureAttack
         Vector3 position = model.transform.position + Vector3.up * .3f;
         Quaternion rotation = Quaternion.LookRotation(transform.forward, Vector3.up) * Quaternion.Euler(weapon.equippedRotation);
         WeaponPickup.SpawnWorldPickup(weapon, Random.Range(0, weapon.maxAmmo + 1), position, rotation);
+        Destroy(model); // the dropped pickup replaces the one strapped to the body
+        model = null;
     }
 
     private static Transform FindChild(Transform root, string childName)
