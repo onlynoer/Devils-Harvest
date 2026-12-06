@@ -46,6 +46,12 @@ public sealed class FirstQuotaDay : MonoBehaviour
 
     public void Bind(SaveProgress world) => progress = world;
 
+    /// <summary>Jumps the day clock to a fraction of the day (testing, or a future rest/sleep feature).</summary>
+    public void SkipTo(float dayFraction)
+    {
+        if (progress != null) progress.firstDayElapsed = Mathf.Clamp01(dayFraction) * DaySeconds;
+    }
+
     private void Update()
     {
         if (progress == null || GamePause.IsPaused) return;
