@@ -46,7 +46,7 @@ Related: `PlayerMovement.AddKnockback(Vector3)` (`mobs/player/Player Movement Sc
 **Noticing the player:**
 - It **sees** the player within *Sight Range*, inside its *Sight Angle* (only while calm), with line of sight.
 - It **senses** the player within *Sense Range* in any direction, even without line of sight.
-- **Getting hurt** always makes it fight.
+- **Getting hurt** always makes it fight. It turns on whoever hurt it only if that's something with health (the player, an animal); hazards such as arena eruptions or lava never become its target.
 - When it starts fighting, other enemies within *Alert Allies Radius* join in.
 
 **Picking a move:** after each move it waits *Time Between Moves*. Then it picks at random, weighted by **Weight**, among moves that are:
@@ -80,6 +80,7 @@ Each hit is a **Circle** (centred *Forward Offset* in front of the enemy) or a *
 - **Contact:** the first hit lands the moment something is in its area, and the enemy stops dead.
 - **Walls:** running into a wall stuns the enemy for **Wall Stun** seconds. That's the player's reward for dodging so it hits a wall.
 - **Missing:** if the rush ends without contact, the hit is checked once more at the end, as the closing strike.
+- **Edges:** with a baked NavMesh, an enemy won't choose a charge whose lane crosses lava or a drop on the way to you, and a rush (or a lunge) stops at the edge of walkable ground instead of carrying on over it. Scenes without a NavMesh behave as before.
 
 ### Projectiles
 - **Spawning:** **Projectile Prefab** spawns at the child named **Projectile Spawn** (or in front of the chest) at **Fire Time**, aimed at the target's body.
@@ -168,6 +169,7 @@ States are played by name with a crossfade, so **no transitions or parameters ar
    - **Use Geometry = Render Meshes**, so CharacterControllers don't punch holes in the mesh.
    - Click **Bake**, and re-bake when the level changes.
    - Without a NavMesh, enemies walk straight at their target.
+   - **Big enemies:** each enemy plans on the largest NavMesh agent type its body fits (**Navigation ▸ Agents**). A boss-sized body on a human-sized NavMesh routes through gaps it can't fit and wedges against rocks. So for a big enemy, add an agent type of about its radius (the Boss Arena has **Giant**, radius 1.3), add a second NavMesh Surface for that agent, and bake both. Where that mesh isn't baked, the enemy falls back to the default agent.
 
 ### Make a new attack
 - **Create:** **Create ▸ Creatures ▸ Enemy Move**.

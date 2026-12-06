@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea14a54f066d42c458dee29c2e52c929, type: 3}
+  m_Name: HorseData
+  m_EditorClassIdentifier: Assembly-CSharp::CreatureData
+  creatureName: Horse
+  maxHealth: 160
+  damage: 22
+  defense: 2
+  movementSpeed: 3
+  attackRange: 0.7
+  attackCooldown: 2.2
+  attackDuration: 1.1
+  attackHitDelay: 0.45
+  attackAnimatorTrigger: Attack
+  temperament: 1
+  noticeRadius: 10
+  sprintNoticeRadius: 16
+  requireLineOfSight: 1
+  turnSpeed: 220
+  alertRadius: 14
+  aggroRadius: 6
+  alertPatience: 4
+  giveUpDistance: 22
+  leashRadius: 45
+  calmDuration: 10
+  fleeHealthFraction: 0.3
+  retaliateChance: 0.25
+  groupAlertRadius: 22
+  secrets: []
+  soundGroup: {fileID: -4977106688278979857, guid: ca4ef1971e20ed643943dd66e7230c21, type: 2}
+  call: {fileID: 8300000, guid: e58d4f0a3cb38d74d894a2214fdf9a75, type: 3}
+  step: {fileID: 8300000, guid: a495ba0ad6262a9479e4614366e3feee, type: 3}
+  hurt: {fileID: 8300000, guid: eacdcda122c87124a82bea7016d41cb1, type: 3}
+  death: {fileID: 8300000, guid: 477b04511c870d942abc48776b397241, type: 3}
+  warning: {fileID: 8300000, guid: 39800d78add2101488e8d6481e0114ff, type: 3}
+  attack: {fileID: 8300000, guid: a25a4ec00fdfd384a85ba797557792b2, type: 3}
+  callDistance: 70
+  stepDistance: 22
+  stride: 0.9
+  bodyItem: {fileID: 11400000, guid: 8f90ad24f1422334280d2d5ca918e1aa, type: 2}
+  lootAmount: 8
+  damageFlashColor: {r: 1, g: 0, b: 0, a: 1}
+  damageFlashDuration: 0.15

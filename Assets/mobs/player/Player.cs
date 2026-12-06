@@ -26,7 +26,19 @@ public class Player : MonoBehaviour, IDamageable
     /// <summary>Time.time of the last hit that took health (-1 if never hit).</summary>
     public float LastHurtTime { get; private set; } = -1f;
     /// <summary>True while health is coming back on its own.</summary>
-    public bool IsRegenerating => IsAlive && currentHealth < MaxHealth && regenPerSecond > 0f && Time.time - LastHurtTime >= regenDelay;
+    public bool IsRegenerating => IsAlive && currentHealth < MaxHealth && regenPerSecond > 0f &&
+                                  (RegenBoost > 1.001f || Time.time - LastHurtTime >= regenDelay);
+
+    private PlayerPowerups powerups;
+    /// <summary>Regeneration speed multiplier from powerups (e.g. a Healing Draught). 1 = normal.</summary>
+    public float RegenBoost
+    {
+        get
+        {
+            if (powerups == null) powerups = GetComponent<PlayerPowerups>();
+            return powerups != null ? powerups.GetMultiplier(PowerupStat.HealthRegen) : 1f;
+        }
+    }
 
     /// <summary>
     /// Raised whenever the player loses health: amount after defense, the direction the hit travelled
@@ -101,8 +113,10 @@ public class Player : MonoBehaviour, IDamageable
     private void Update()
     {
         if (!IsRegenerating) return;
-        float ease = Mathf.Clamp01((Time.time - LastHurtTime - regenDelay) / 2f);
-        Heal(regenPerSecond * ease * Time.deltaTime);
+        float boost = RegenBoost;
+        // Boosted regeneration runs at full speed straight away; normal regeneration eases in after the delay.
+        float ease = boost > 1.001f ? 1f : Mathf.Clamp01((Time.time - LastHurtTime - regenDelay) / 2f);
+        Heal(regenPerSecond * boost * ease * Time.deltaTime);
     }
 
     public void Kill()

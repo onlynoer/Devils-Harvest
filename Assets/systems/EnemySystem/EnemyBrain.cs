@@ -411,10 +411,26 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
     /// <summary>Moves toward a point but stays on walkable ground (the NavMesh, or solid ground without one).</summary>
     private void MoveToPoint(Vector3 point, float speed)
     {
-        if (NavMesh.SamplePosition(point, out NavMeshHit hit, 2f, NavMesh.AllAreas)) motor.MoveTo(hit.position, speed);
+        if (NavMesh.SamplePosition(point, out NavMeshHit hit, 2f, motor.NavFilter)) motor.MoveTo(hit.position, speed);
         else if (HasGround(point)) motor.MoveTo(point, speed);
         else motor.Stop();
     }
+
+    /// <summary>
+    /// False when moving <paramref name="distance"/> along <paramref name="direction"/> would leave the NavMesh
+    /// (into lava, off a cliff). Always true where there is no NavMesh, so scenes without one behave as before.
+    /// </summary>
+    private bool GroundAhead(Vector3 direction, float distance)
+    {
+        direction = Vector3.ProjectOnPlane(direction, Vector3.up);
+        if (direction.sqrMagnitude < .0001f || distance <= 0f) return true;
+        NavMeshQueryFilter filter = motor.NavFilter;
+        if (!NavMesh.SamplePosition(transform.position, out NavMeshHit from, 1.5f * Size, filter)) return true;
+        return !NavMesh.Raycast(from.position, from.position + direction.normalized * distance, out _, filter);
+    }
+
+    /// <summary>How far ahead to check for an edge at this speed: about a tenth of a second plus half the body.</summary>
+    private float EdgeLookAhead(float speed) => speed * motor.SpeedMultiplier * .12f + motor.Body.radius * Size * .5f;
 
     private static bool HasGround(Vector3 point) =>
         Physics.Raycast(point + Vector3.up * 2f, Vector3.down, out RaycastHit ground, 5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
@@ -463,7 +479,7 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         {
             float angle = (i % 2 == 0 ? 1f : -1f) * ((i + 1) / 2) * 30f; // 0, -30, 30, -60, 60 ... ±120
             Vector3 candidate = target.position + Quaternion.Euler(0f, angle, 0f) * from * distance;
-            if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, NavMesh.AllAreas)) candidate = hit.position;
+            if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, motor.NavFilter)) candidate = hit.position;
             else if (!HasGround(candidate)) continue;
 
             Vector3 eye = candidate + Vector3.up * motor.Body.height * Size * .7f;
@@ -533,6 +549,11 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
             if (!AttackSlotFree(candidate)) continue;
             if (gap < candidate.minRange * Size || gap > candidate.maxRange * Size) continue;
             if (candidate.requireLineOfSight && !canSee) continue;
+            // Don't pick a straight-line rush that would cross lava or run off a drop to reach the target.
+            if (candidate.isCharge && TargetAlive &&
+                !GroundAhead(target.position - transform.position,
+                    Mathf.Min(FlatDistance(target.position), candidate.chargeSpeed * Size * candidate.chargeTime)))
+                continue;
             Candidates.Add(candidate);
             total += candidate.weight;
         }
@@ -603,7 +624,8 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         if (move.isCharge) UpdateCharge();
         else
         {
-            if (move.lungeSpeed > 0f && moveTime >= move.lungeStart && moveTime < move.lungeEnd)
+            if (move.lungeSpeed > 0f && moveTime >= move.lungeStart && moveTime < move.lungeEnd &&
+                GroundAhead(transform.forward, EdgeLookAhead(move.lungeSpeed * Size)))
                 motor.MoveDirection(transform.forward, move.lungeSpeed * Size, keepFacing: true);
             else motor.Stop();
 
@@ -630,6 +652,15 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         if (chargeDone || move.hits.Length == 0)
         {
             motor.Stop();
+            return;
+        }
+
+        // Stop at the edge of walkable ground (lava, a drop) instead of rushing over it.
+        if (!GroundAhead(chargeDirection, EdgeLookAhead(move.chargeSpeed * Size)))
+        {
+            chargeDone = true;
+            motor.Halt();
+            ApplyHit(move.hits[0], true); // the closing strike, as if the rush had ended normally
             return;
         }
 
@@ -844,7 +875,12 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
     {
         if (state == State.Dead || profile == null) return;
 
-        if (info.Source != null && info.Source.GetComponentInParent<EnemyBrain>() == null) SetTarget(info.Source.transform);
+        // Turn on whoever hurt us, but only if it's something that can be fought back: hazards such as arena
+        // eruptions or lava (no health of their own) must never become the target, or the enemy attacks thin air.
+        GameObject source = info.Source;
+        if (source != null && source.GetComponentInParent<EnemyBrain>() == null &&
+            source.GetComponentInParent<IDamageable>() != null)
+            SetTarget(source.transform);
         if (target != null)
         {
             lastKnown = target.position;

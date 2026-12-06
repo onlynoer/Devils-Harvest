@@ -125,13 +125,19 @@ public sealed class HarvestTrade : MonoBehaviour
 
     private void RestoreBodies()
     {
-        if (progress.carriedBodies.Count == 0) return;
-        var known = Resources.LoadAll<CreatureBodyItem>(CreatureBodyItem.ResourcesFolder);
-        foreach (var saved in progress.carriedBodies)
+        Restore(progress.carriedBodies, CreatureBodyItem.ResourcesFolder, Resources.LoadAll<CreatureBodyItem>(CreatureBodyItem.ResourcesFolder));
+        if (progress.carriedConsumables == null) progress.carriedConsumables = new List<CarriedBodySave>();
+        Restore(progress.carriedConsumables, ConsumableItem.ResourcesFolder, Resources.LoadAll<ConsumableItem>(ConsumableItem.ResourcesFolder));
+    }
+
+    /// <summary>Puts saved hotbar items (bodies, potions) back in their slots, finding them by asset name.</summary>
+    private void Restore<T>(List<CarriedBodySave> saves, string folder, T[] known) where T : InventoryItemData
+    {
+        foreach (var saved in saves)
         {
             var item = System.Array.Find(known, k => k.name == saved.item);
             if (item != null) weapons.Inventory.TryAdd(item, -1, -1, null, saved.slot);
-            else Debug.LogWarning("Saved body '" + saved.item + "' not found in Resources/" + CreatureBodyItem.ResourcesFolder);
+            else Debug.LogWarning("Saved item '" + saved.item + "' not found in Resources/" + folder);
         }
     }
 
@@ -139,9 +145,16 @@ public sealed class HarvestTrade : MonoBehaviour
     {
         if (saving != progress) return;
         progress.carriedBodies.Clear();
+        if (progress.carriedConsumables == null) progress.carriedConsumables = new List<CarriedBodySave>();
+        progress.carriedConsumables.Clear();
         for (int i = 0; i < weapons.Inventory.Capacity; i++)
-            if (weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body)
+        {
+            var definition = weapons.Inventory.GetSlot(i)?.ItemDefinition;
+            if (definition is CreatureBodyItem body)
                 progress.carriedBodies.Add(new CarriedBodySave { item = body.name, slot = i });
+            else if (definition is ConsumableItem potion)
+                progress.carriedConsumables.Add(new CarriedBodySave { item = potion.name, slot = i });
+        }
         progress.equippedDealerId = weapons.Inventory.Selected?.OriginId;
         for (int i = 0; i < weapons.Inventory.Capacity; i++)
         {

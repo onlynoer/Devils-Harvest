@@ -70,6 +70,13 @@ Severity: 🔴 broken / visible to players · 🟠 wrong but works around it · 
 - [ ] 🟡 **Debug key T in `RockfallHazard`.** Drops the rockfall on demand when the hazard's *Allow Test Key* is ticked. Fine for testing; make sure it's unticked in builds. Escape stays hard-wired on purpose (pause/close), and every gameplay key goes through the rebindable `GameInput`.
 - [ ] 🟡 **Player body doesn't animate when attacking.**
 
+## Powerups
+
+- [ ] 🟡 **Saving potions in the hotbar hasn't been tested with a real save.** Playing a scene straight from the editor has no active save. Load a save, pick up a potion, save and reload to check it comes back.
+- [ ] 🟡 **The playtest suite still walks into the exploration caches.** `Assets/Tests/HarvestReview*.cs` (only built with `HARVEST_PLAYTEST`) expects the old walk-in orbs at the trapper, tidewatch and ridge-survey caches. They now need E and give a potion instead of an instant boost.
+- [ ] 🟡 **There's no Damage drink yet.** The drinks are Speed Potion, Jump Brew and Healing Draught. The `Damage` stat has no drink; the other Synty bottles (`SM_Item_Potion_02/04-06`, `Wine_01/02`) are still in the uncommitted pack if you want more.
+- [ ] 🟡 **Powerups have no HUD icons.** The powerup HUD shows a coloured box with a letter (S, H, R) for each, until each `PowerupData` gets an **Icon** sprite.
+
 ## Planned work
 
 - [ ] **Camera shake setting:** expose `CameraShake.GlobalIntensity` (0-1) as a Settings slider for players sensitive to motion.

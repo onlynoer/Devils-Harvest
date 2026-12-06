@@ -41,6 +41,34 @@ public sealed class LavaZone : MonoBehaviour
         volume.isTrigger = true;
     }
 
+    private readonly Dictionary<Creature, float> overLavaSince = new Dictionary<Creature, float>();
+
+    /// <summary>
+    /// Safety net for immune creatures: a big body can wedge across a narrow lava channel, resting on both banks
+    /// just above this trigger, and never touch it. If one stands over the lava for a second, lift it out.
+    /// </summary>
+    private void Update()
+    {
+        foreach (Creature creature in immune)
+        {
+            if (creature == null || !creature.IsAlive) continue;
+            if (!OverLava(creature.transform.position)) { overLavaSince.Remove(creature); continue; }
+            if (!overLavaSince.TryGetValue(creature, out float since)) { overLavaSince[creature] = Time.time; continue; }
+            if (Time.time - since < 1f) continue;
+            overLavaSince.Remove(creature);
+            ClimbOut(creature);
+        }
+    }
+
+    private bool OverLava(Vector3 position)
+    {
+        Bounds b = volume.bounds;
+        if (position.x < b.min.x || position.x > b.max.x || position.z < b.min.z || position.z > b.max.z) return false;
+        // Starts inside the creature's own capsule, so the ray doesn't hit the creature itself.
+        return Physics.Raycast(position + Vector3.up * .5f, Vector3.down, out RaycastHit ground, 4f,
+                   Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && ground.point.y < b.max.y;
+    }
+
     private void OnTriggerEnter(Collider other) => Touch(other);
     private void OnTriggerStay(Collider other) => Touch(other);
 
@@ -70,10 +98,24 @@ public sealed class LavaZone : MonoBehaviour
     private void ClimbOut(Creature creature)
     {
         Vector3 from = creature.transform.position;
+        // Use the NavMesh this creature plans on (a big one gets the "Giant" mesh, already kept back from the edges).
+        var filter = new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = 0, areaMask = UnityEngine.AI.NavMesh.AllAreas };
+        if (creature.TryGetComponent(out EnemyMotor motor)) filter = motor.NavFilter;
         // The lava itself isn't walkable on the NavMesh, so the nearest NavMesh point is solid ground.
-        if (!UnityEngine.AI.NavMesh.SamplePosition(from, out UnityEngine.AI.NavMeshHit ground, 15f, UnityEngine.AI.NavMesh.AllAreas)) return;
+        if (!UnityEngine.AI.NavMesh.SamplePosition(from, out UnityEngine.AI.NavMeshHit ground, 15f, filter)) return;
         if (ground.position.y < volume.bounds.max.y) return;
         var controller = creature.GetComponent<CharacterController>();
+        // The nearest NavMesh point is right at the bank. A big body (the boss is ~3 m wide) placed there hangs
+        // over the lava and slides straight back in, so step inward until the whole body is on solid ground.
+        float radius = controller != null ? controller.radius * Mathf.Max(creature.transform.lossyScale.x, creature.transform.lossyScale.z) : .5f;
+        for (int i = 0; i < 4 && UnityEngine.AI.NavMesh.FindClosestEdge(ground.position, out UnityEngine.AI.NavMeshHit edge, filter); i++)
+        {
+            if (edge.distance >= radius) break;
+            Vector3 inward = Vector3.ProjectOnPlane(edge.normal, Vector3.up).normalized;
+            if (inward == Vector3.zero) break;
+            if (!UnityEngine.AI.NavMesh.SamplePosition(ground.position + inward * (radius - edge.distance + .3f), out UnityEngine.AI.NavMeshHit moved, 1f, filter)) break;
+            ground = moved;
+        }
         if (controller != null) controller.enabled = false;
         creature.transform.position = ground.position;
         if (controller != null) controller.enabled = true;

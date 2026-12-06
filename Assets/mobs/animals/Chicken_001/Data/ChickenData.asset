@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea14a54f066d42c458dee29c2e52c929, type: 3}
+  m_Name: ChickenData
+  m_EditorClassIdentifier: Assembly-CSharp::CreatureData
+  creatureName: Chicken
+  maxHealth: 20
+  damage: 8
+  defense: 0
+  movementSpeed: 3
+  attackRange: 0.4
+  attackCooldown: 1
+  attackDuration: 0.6
+  attackHitDelay: 0.3
+  attackAnimatorTrigger: Attack
+  temperament: 0
+  noticeRadius: 6
+  sprintNoticeRadius: 12
+  requireLineOfSight: 1
+  turnSpeed: 420
+  alertRadius: 14
+  aggroRadius: 6
+  alertPatience: 4
+  giveUpDistance: 20
+  leashRadius: 30
+  calmDuration: 6
+  fleeHealthFraction: 0
+  retaliateChance: 0.05
+  groupAlertRadius: 8
+  secrets: []
+  soundGroup: {fileID: -4977106688278979857, guid: ca4ef1971e20ed643943dd66e7230c21, type: 2}
+  call: {fileID: 8300000, guid: 76e04dbe52b346c479957089469065f0, type: 3}
+  step: {fileID: 8300000, guid: 0d2107e2150db3c41bea9462e1c44b6d, type: 3}
+  hurt: {fileID: 8300000, guid: 87ca9e3c909c60c40aa15c1d4b852716, type: 3}
+  death: {fileID: 8300000, guid: 1072989a7aa0a024eaca377dbffcdc62, type: 3}
+  warning: {fileID: 8300000, guid: 87ca9e3c909c60c40aa15c1d4b852716, type: 3}
+  attack: {fileID: 8300000, guid: 0b93d5bd951aed441a7e2c6098776f3e, type: 3}
+  callDistance: 30
+  stepDistance: 8
+  stride: 0.18
+  bodyItem: {fileID: 11400000, guid: 399bcd7fe6d90354abf35e2885b3a23d, type: 2}
+  lootAmount: 2
+  damageFlashColor: {r: 1, g: 0, b: 0, a: 1}
+  damageFlashDuration: 0.15

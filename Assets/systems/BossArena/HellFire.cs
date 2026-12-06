@@ -7,7 +7,19 @@ using UnityEngine;
 public sealed class HellFire : MonoBehaviour
 {
     /// <summary>How fierce every fire and the lava are right now (0 calm – 1 enraged). Set by the boss encounter.</summary>
-    public static float Rage { get; set; }
+    /// Also published to shaders as the global <c>_ArenaRage</c> (the glowing cracks flare with it).
+    public static float Rage
+    {
+        get => rage;
+        set
+        {
+            if (Mathf.Approximately(rage, value)) return;
+            rage = value;
+            Shader.SetGlobalFloat(ArenaRageId, value);
+        }
+    }
+    private static float rage;
+    private static readonly int ArenaRageId = Shader.PropertyToID("_ArenaRage");
 
     public Light glow;
     [Tooltip("Flicker amount (0 = steady).")]

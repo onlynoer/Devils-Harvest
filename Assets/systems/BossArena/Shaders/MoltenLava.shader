@@ -92,13 +92,25 @@ Shader "Devils Harvest/Molten Lava"
                 swirl = (swirl - float2(0.3, 0.08)) * 3.0;
                 float2 flow = _Drift.xy + swirl * _FlowStrength;
 
-                // Two-phase flow: two copies stream along `flow`, cross-fading so neither stretches forever.
-                float ph0 = frac(t * _FlowSpeed);
-                float ph1 = frac(t * _FlowSpeed + 0.5);
-                float blend = abs(1.0 - 2.0 * ph0);
-                float h0 = Heat(p - flow * ph0);
-                float h1 = Heat(p - flow * ph1 + 0.37);
-                float molten = lerp(h1, h0, blend);
+                // Two-phase flow: two copies stream along `flow` and take turns. Each copy is invisible at the
+                // moment it resets (weight 0 at phase 0 and 1, full at 0.5), so the restart never shows.
+                // Every new cycle starts from a different spot of the texture (golden-ratio jump), and the whole
+                // pattern also slides continuously, so the surface never repeats while you watch it.
+                float cycle = t * _FlowSpeed;
+                float cyc1 = cycle + 0.5;
+                float ph0 = frac(cycle);
+                float ph1 = frac(cyc1);
+                float w0 = 1.0 - abs(1.0 - 2.0 * ph0);
+                float w1 = 1.0 - w0;
+                float2 jump0 = frac(floor(cycle) * float2(0.618034, 0.381966));
+                float2 jump1 = frac(floor(cyc1) * float2(0.381966, 0.618034) + 0.37);
+                float2 slide = _Drift.xy * (t * _FlowSpeed * 0.35);
+                float h0 = Heat(p + jump0 - slide - flow * ph0);
+                float h1 = Heat(p + jump1 - slide - flow * ph1);
+                // Blending two unrelated copies flattens the contrast halfway through (the lava would look
+                // washed out and "breathe"). Blend around the texture's mean and rescale to keep it crisp.
+                float mean = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, float2(0.5, 0.5), 12).r;
+                float molten = saturate(mean + ((h0 - mean) * w0 + (h1 - mean) * w1) * rsqrt(w0 * w0 + w1 * w1));
 
                 // Crust plates: bigger, slower, drifting the other way; molten rock glows through the gaps.
                 float2 cp = p * _CrustScale - _Drift.yx * t * _CrustDrift + swirl * 0.04;

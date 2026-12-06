@@ -54,12 +54,16 @@ public sealed class PlayerPowerups : MonoBehaviour
         if (progress == null) return;
         if (progress.activeBoosts != null && progress.activeBoosts.Count > 0)
         {
-            var sources = FindObjectsByType<PowerupPickup>(FindObjectsInactive.Include);
+            // Every powerup a consumable or a pickup can give, to find saved boosts again by name.
+            var known = new List<PowerupData>();
+            foreach (var consumable in Resources.LoadAll<ConsumableItem>(ConsumableItem.ResourcesFolder))
+                if (consumable.effect != null) known.Add(consumable.effect);
+            foreach (var pickup in FindObjectsByType<PowerupPickup>(FindObjectsInactive.Include))
+                if (pickup.Powerup != null) known.Add(pickup.Powerup);
             foreach (var saved in progress.activeBoosts)
             {
-                var source = Array.Find(sources, p => p.Powerup != null && p.Powerup.name == saved.definition);
-                if (source == null || saved.remaining <= 0f) continue;
-                var data = source.Powerup;
+                var data = known.Find(p => p.name == saved.definition);
+                if (data == null || saved.remaining <= 0f) continue;
                 active.Add(new Active { data = data, endTime = Time.time + Mathf.Min(saved.remaining, data.duration) });
                 Started?.Invoke(data);
             }

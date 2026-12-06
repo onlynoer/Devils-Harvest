@@ -122,6 +122,7 @@ public sealed class WeaponSystem : MonoBehaviour
         inventory = GetComponent<WeaponInventory>();
         player = GetComponent<Player>();
         weaponAudio = Audio;
+        if (GetComponent<ConsumableDrinker>() == null) gameObject.AddComponent<ConsumableDrinker>(); // potions in the hotbar
         if (playerCamera != null)
         {
             look = playerCamera.GetComponent<FirstPersonLook>();
@@ -374,8 +375,12 @@ public sealed class WeaponSystem : MonoBehaviour
         }
     }
 
-    /// <summary>True while a carried body (or any other held non-weapon) is in the hands, so the fists stay hidden.</summary>
-    public bool IsHoldingItem => equippedVisual != null && renderedInstance?.Definition == null;
+    /// <summary>
+    /// True while a carried body, a potion (shown by <see cref="ConsumableDrinker"/>) or any other held non-weapon is
+    /// in the hands, so the fists stay hidden.
+    /// </summary>
+    public bool IsHoldingItem => equippedVisual != null && renderedInstance?.Definition == null ||
+                                 Inventory.Selected?.ItemDefinition is ConsumableItem;
 
     /// <summary>
     /// A carried body shown in the hands: a copy of the creature with everything but its looks stripped off, so it

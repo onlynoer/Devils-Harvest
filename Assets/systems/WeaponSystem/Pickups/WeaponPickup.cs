@@ -60,6 +60,7 @@ public class WeaponPickup : MonoBehaviour, IInteractable
         GameObject dropped = Instantiate(definition.ModelPrefab, position, rotation);
         dropped.name = definition.DisplayName + " (Dropped)";
         if (definition is WeaponData weapon) dropped.transform.localScale = weapon.equippedScale;
+        else if (definition is ConsumableItem consumable) dropped.transform.localScale *= consumable.worldScale;
 
         WeaponPickup pickup = dropped.GetComponent<WeaponPickup>();
         if (pickup == null) pickup = dropped.AddComponent<WeaponPickup>();

@@ -23,6 +23,8 @@ public sealed class SaveProgress
     public List<string> exploredCaches = new List<string>();
     public List<SavedBoost> activeBoosts = new List<SavedBoost>();
     public List<CarriedBodySave> carriedBodies = new List<CarriedBodySave>();
+    /// <summary>Potions in the hotbar (ConsumableItem asset names, under Resources/Consumables).</summary>
+    public List<CarriedBodySave> carriedConsumables = new List<CarriedBodySave>();
     // Game systems can serialize additional versioned progress here without changing this save format.
     public string customData = "{}";
 }

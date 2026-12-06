@@ -38,10 +38,11 @@ Handles everything alive that isn't the player: health, damage, ragdoll deaths a
 | | `CreatureSecret.cs` | One rare spawn variant (chance, temperament, weapon, shooting settings). |
 | | `ArmedCreature.cs` | Added at runtime for secrets with a weapon: shows the gun, shoots bursts, drops it on death. |
 | | `IDamageable.cs` | `IDamageable` interface and `DamageInfo` (amount, direction, source). |
+| | `CreatureIdleVariant.cs` | Now and then plays an extra idle clip (horse grazing) while the animal is calm and standing still. |
 | | `CreatureAudio.cs` | Added automatically when the data has a **Call** clip. Calls, footsteps, warnings, hurt and death sounds. |
 | | `EnemyFireballHit.cs` | Fireball projectile: damages the creature or player it hits. |
-| `mobs/animals/_Shared/Scripts/` | `CreatureMover.cs` | Third-party (ithappy) mover, with one addition: `SyncFacing()`. |
-| `mobs/animals/<Species>/` | prefabs, animators, `Data/` | Per-species models and assets. |
+| `mobs/animals/_Shared/Scripts/` | `CreatureMover.cs` | Third-party (ithappy) mover, with two changes: `SyncFacing()`, and a fix to its animation smoothing (it used to overshoot every frame, so the walk/run blend flickered and animals jittered). |
+| `mobs/animals/<Species>/` | prefabs, animators, `Data/` | Per-species models and assets. The **living** prefab (e.g. `Deer.prefab`, `Chicken.prefab`) is a variant of the raw model prefab (`*_001.prefab`) with the creature scripts added and a `*Creature.controller` animator. |
 | `mobs/enemies/` | prefabs, `data/` | Monster and boss models and data. |
 
 ## How an animal thinks
@@ -92,6 +93,15 @@ The brain asks an attack for its range (`MinRange`, `MaxRange`), measured as the
 - Set `Lunging` to true while the animal should run at the target. Otherwise the brain keeps it standing and facing the target.
 - Call `brain.GapTo(target)`, `brain.IsFacing(target, dot)` and `CreatureAI.AimPoint(target)` for range and aiming checks.
 
+## Idle variants (grazing etc.)
+
+`CreatureIdleVariant` plays an extra animation now and then while the animal is in the **Idle** state and standing still. The horse uses it to graze (`Graze` state) and the tiger to stretch now and then (`Stretch` state).
+- **Setup:** add a state to the base layer of the animal's controller (e.g. `Graze` with `Horse_001_eat`). It needs no transitions: the script cross-fades in and back to the blend tree.
+- **Settings:** *State Name*, *Min Still Time*, *Chance Per Second* and *Play Time* (the clip loops if this is longer than the clip).
+- **Stopping:** it stops as soon as the animal moves or leaves Idle (fleeing, fighting).
+- **Why it checks the AI state:** CreatureMover eases `Vert` toward 0 in fixed steps, so a standing animal's `Vert` jitters by about 4.5 × frame time (0.15 at 30 fps). Don't use a tight `Vert` threshold to mean "standing".
+- **Idle length:** give the animal long enough Idle times (CreatureAI ▸ Min/Max Idle Time) for the clip to play. The horse uses 5-12 s.
+
 ## Secrets (rare variants)
 
 Each `CreatureData` has a **Secrets** list. When a creature spawns, the list is checked top to bottom, and the first secret whose **Chance** roll succeeds is applied. A secret can:
@@ -130,7 +140,7 @@ Snipers (state `Skirmish` in `CreatureAI`) still give up past *Give Up Distance*
 ## How to edit
 
 ### Add a new animal (e.g. wolf, bear)
-1. **Model:** put it in `Assets/mobs/animals/<Species>_001/`. Use one of the existing animals as a template. It needs:
+1. **Model:** put it in `Assets/mobs/animals/<Species>_001/`. Use the **looping clips inside the `.fbx`** in the controller, not the loose `.anim` copies in `Animations/`: several of those (e.g. `Chicken_003_walk.anim`, `Deer_001_idle.anim`) don't loop. Use one of the existing animals as a template. It needs:
    - a **CharacterController** sized to the body;
    - an **Animator** whose controller has `Vert` and `State` float parameters (copy `_Shared/Animations/CreatureAnimator.controller` or a species controller and swap the clips);
    - **CreatureMover**: set its Walk / Run / Rotate speeds here;
@@ -142,7 +152,7 @@ Snipers (state `Skirmish` in `CreatureAI`) still give up past *Give Up Distance*
 |---|---|---|---|
 | Temperament | Skittish | Aggressive | Defensive |
 | Max Health / Defense | 20 / 0 | 60 / 0 | 250 / 5 |
-| Damage | 2 | 10 | 30 |
+| Damage | 8 | 10 | 30 |
 | Attack Range / Hit Delay / Duration / Cooldown | 0.4 / 0.3 / 0.6 / 1 | 0.8 / 0.35 / 0.8 / 1.2 | 1.2 / 0.6 / 1.4 / 2.5 |
 | Notice / Sprint Notice Radius | 6 / 12 | 22 / 30 | 18 / 26 |
 | Alert / Aggro Radius / Alert Patience | — | — | 14 / 6 / 4 |
@@ -150,6 +160,10 @@ Snipers (state `Skirmish` in `CreatureAI`) still give up past *Give Up Distance*
 | Flee Health Fraction | 0 | 0.25 | 0.15 |
 | Retaliate Chance | 0.05 (angry chicken) | — | — |
 | Group Alert Radius | 8 | 25 | 0 |
+
+> **Island animals as built:** Chicken (Skittish, 20 HP), Horse (Passive, 160 HP, 1 in 4 kicks back, herd stampedes), Tiger (Aggressive solo hunter, 220 HP / Defense 4, 28 damage every 1.8 s, runs at 11, below the player's 15 walk / 22.5 sprint, so you can always outrun it). Their CharacterController radius covers most of the body length, so a charging animal stops in front of the camera instead of pushing its head through it.
+
+> **Player defense:** the player's `PlayerData` has **Defense 5**, subtracted from every hit. A creature needs more than 5 Damage to hurt at all (the chicken's 8 does 3).
 
 4. Fill in the sounds (below) and its body: **Create ▸ Creatures ▸ Creature Body Item** in `Assets/Resources/Creature Bodies/`, set **Body Prefab** (the creature's prefab) and **Meat**, then assign it to **Creature Data ▸ Body Item**.
 5. Make it a prefab and place it. Its **spawn position is its home**: it wanders around it and returns there.
@@ -203,6 +217,9 @@ Monsters still use `Creature` + `CreatureData` for health, defense, sounds and t
 | Body item | Creature | Meat |
 |---|---|---|
 | `Deer Body` | Deer (via `DeerData`) | 5 |
+| `Chicken Body` | Chicken (via `ChickenData`) | 2 |
+| `Horse Body` | Horse (via `HorseData`) | 8 |
+| `Tiger Body` | Tiger (via `TigerData`) | 10 |
 | `Red Devil Body` | Monster37 (via `miniRedDevilData`) | 5 |
 | `Fire Devil Body` | Monster38 (the `Monster38_Shooter` prefab overrides the shared data) | 5 |
 | `Devil Boss Body` | The boss / giant (via `Boss1Data`) | 15 |

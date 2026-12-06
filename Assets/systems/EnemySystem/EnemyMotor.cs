@@ -60,6 +60,44 @@ public sealed class EnemyMotor : MonoBehaviour
     /// <summary>True when the last route came from the NavMesh.</summary>
     public bool UsingNavMesh => pathValid;
 
+    private NavMeshQueryFilter navFilter;
+    private bool navFilterReady;
+
+    /// <summary>
+    /// The NavMesh this enemy plans on: the largest agent type (Navigation ▸ Agents) its body fits, e.g. a "Giant"
+    /// mesh for the boss, so it never routes through gaps it can't squeeze through or along lava it would slip
+    /// into. Falls back to the default agent where that mesh isn't baked (scenes with only the normal NavMesh).
+    /// </summary>
+    public NavMeshQueryFilter NavFilter
+    {
+        get
+        {
+            if (!navFilterReady) ChooseNavMesh();
+            return navFilter;
+        }
+    }
+
+    private void ChooseNavMesh()
+    {
+        navFilterReady = true;
+        int fallback = NavMesh.GetSettingsCount() > 0 ? NavMesh.GetSettingsByIndex(0).agentTypeID : 0;
+        navFilter = new NavMeshQueryFilter { agentTypeID = fallback, areaMask = NavMesh.AllAreas };
+        if (body == null) return;
+
+        float bodyRadius = body.radius * Mathf.Max(transform.lossyScale.x, transform.lossyScale.z);
+        float best = -1f;
+        for (int i = 0; i < NavMesh.GetSettingsCount(); i++)
+        {
+            NavMeshBuildSettings settings = NavMesh.GetSettingsByIndex(i);
+            if (settings.agentRadius > bodyRadius + .1f || settings.agentRadius <= best) continue;
+            var candidate = new NavMeshQueryFilter { agentTypeID = settings.agentTypeID, areaMask = NavMesh.AllAreas };
+            // Only use an agent type that actually has a NavMesh baked around here.
+            if (!NavMesh.SamplePosition(transform.position, out _, 60f, candidate)) continue;
+            best = settings.agentRadius;
+            navFilter = candidate;
+        }
+    }
+
     private void Awake()
     {
         body = GetComponent<CharacterController>();
@@ -206,9 +244,10 @@ public sealed class EnemyMotor : MonoBehaviour
         pathGoal = destination;
         pathValid = false;
 
-        if (!NavMesh.SamplePosition(transform.position, out NavMeshHit from, navMeshSearchRadius, NavMesh.AllAreas)) return;
-        if (!NavMesh.SamplePosition(destination, out NavMeshHit to, navMeshSearchRadius * 2f, NavMesh.AllAreas)) return;
-        if (!NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, path)) return;
+        NavMeshQueryFilter filter = NavFilter;
+        if (!NavMesh.SamplePosition(transform.position, out NavMeshHit from, navMeshSearchRadius, filter)) return;
+        if (!NavMesh.SamplePosition(destination, out NavMeshHit to, navMeshSearchRadius * 2f, filter)) return;
+        if (!NavMesh.CalculatePath(from.position, to.position, filter, path)) return;
         if (path.status == NavMeshPathStatus.PathInvalid || path.corners.Length == 0) return;
 
         corners = path.corners;
