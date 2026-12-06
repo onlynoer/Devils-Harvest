@@ -29,6 +29,10 @@ public sealed class FirstQuotaDay : MonoBehaviour
     }
     public bool ReadyToOffer => Accepting && Remaining > 0 && Carried >= Remaining;
     public float DayFraction => Mathf.Clamp01(progress.firstDayElapsed / DaySeconds);
+    /// <summary>True once a save is bound, so <see cref="DayFraction"/> can be read.</summary>
+    public bool HasClock => progress != null;
+    /// <summary>How dark it is: 0 in daylight, rising from dusk to 1 at full night (matches IslandDaylight).</summary>
+    public float Night => HasClock ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.52f, .93f, DayFraction)) : 0f;
 
     private void Start()
     {

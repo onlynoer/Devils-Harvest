@@ -699,6 +699,57 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6d826ac466fcafb49879a5e5a942e557, type: 3}
+--- !u!1 &872751904
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 872751906}
+  - component: {fileID: 872751905}
+  m_Layer: 0
+  m_Name: Lurker Director
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &872751905
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 872751904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bb3ba739150a53439323846c19cf154, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LurkerDirector
+  lurkerPrefab: {fileID: 9110385607262955876, guid: 7c04fcbe8cc46e94c9ed705b09f5344b, type: 3}
+  arriveAtDayFraction: 0.44
+  aggressionDuskToNight: {x: 0.15, y: 1}
+  spawnDelay: 3
+  testAggression: 0.5
+  arriveDistance: {x: 45, y: 60}
+  onceOnly: 1
+--- !u!4 &872751906
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 872751904}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &899455711
 GameObject:
   m_ObjectHideFlags: 0
@@ -1944,7 +1995,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3342375512146293929, guid: 883914e8acac559409ec79566b1c649a, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3342375512146293929, guid: 883914e8acac559409ec79566b1c649a, type: 3}
       propertyPath: m_Texture
@@ -2445,3 +2496,4 @@ SceneRoots:
   - {fileID: 107466087}
   - {fileID: 835045366}
   - {fileID: 1913556705}
+  - {fileID: 872751906}

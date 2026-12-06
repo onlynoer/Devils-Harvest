@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df376b0d68b57214b96e5e40aac2611c, type: 3}
+  m_Name: LurkerProfile
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyProfile
+  engageOnSight: 1
+  sightRange: 45
+  sightAngle: 360
+  senseRange: 14
+  requireLineOfSight: 0
+  memory: 10
+  giveUpDistance: 90
+  leashRadius: 400
+  alertAlliesRadius: 0
+  walkSpeed: 2.4
+  runSpeed: 8.5
+  runBeyond: 4
+  turnSpeed: 420
+  acceleration: 28
+  wanderRadius: 0
+  idleTime: {x: 2, y: 5}
+  wanderTime: {x: 2, y: 4}
+  damageMultiplier: 1
+  timeBetweenMoves: {x: 0.3, y: 0.8}
+  preferredRange: {x: 0, y: 0}
+  strafe: 0
+  surroundSpacing: 0
+  maxAttackersAtOnce: 0
+  moves:
+  - {fileID: 11400000, guid: f774c32b57afd6d40bbdbc420923f84e, type: 2}
+  - {fileID: 11400000, guid: 4018821ba75077c49a857b34e493a0e8, type: 2}
+  - {fileID: 11400000, guid: f42dc91c89ed10443b5b6605824c6326, type: 2}
+  - {fileID: 11400000, guid: 80fee2612a8e2064ea87963cda81696e, type: 2}
+  - {fileID: 11400000, guid: c36eedfea1dff1c4289d0619ca38514c, type: 2}
+  phases:
+  - label: Frenzied
+    healthFraction: 0.4
+    speedMultiplier: 1.2
+    damageMultiplier: 1.2
+    recoveryMultiplier: 0.7
+    animationSpeedMultiplier: 1.12
+    transitionState: Roar
+    transitionAnimationSpeed: 1
+    transitionDuration: 2
+    cameraShake: 0.45
+    sound: {fileID: 8300000, guid: 9839d31fcfa26b344868b92fb73a44bd, type: 3}
+  poise: 70
+  poiseWindow: 3
+  staggerState: Stagger
+  staggerDuration: 0.8
+  staggerImmunity: 9
+  speedParameter: Speed
+  locomotionState: Movement
+  swingSound:
+    clips:
+    - {fileID: 8300000, guid: f449435504ef01c43b1a91e45c16a80c, type: 3}
+    - {fileID: 8300000, guid: 483242406d4d9b645b4af4a5e6fb9c7f, type: 3}
+    - {fileID: 8300000, guid: c5572d2ae1954c84eabb39c1a80a986b, type: 3}
+    - {fileID: 8300000, guid: 740c8083e56af53458f31874ab46fda9, type: 3}
+    - {fileID: 8300000, guid: 7f9860142e843ef4783671b792ca4569, type: 3}
+    volume: 0.9
+    pitchVariation: 0.08
+  impactSound:
+    clips:
+    - {fileID: 8300000, guid: c3fcc09b9c8f9184fbfaf933dd394756, type: 3}
+    - {fileID: 8300000, guid: e42979c4f2125654f95ded67b120a859, type: 3}
+    - {fileID: 8300000, guid: 0eb8dfccd6a172146996e1091f536957, type: 3}
+    volume: 1
+    pitchVariation: 0.08
+  attackSoundPitch: 0.7
+  footstepShake: 0.12
+  strideLength: 2.4
+  telegraphColor: {r: 0.75, g: 0.04, b: 0.12, a: 0.85}

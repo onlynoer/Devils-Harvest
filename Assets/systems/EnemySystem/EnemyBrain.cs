@@ -268,6 +268,24 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         if (!IsEngaged) Engage(false);
     }
 
+    /// <summary>
+    /// Breaks off the fight at once: abandons any move in progress, hides the telegraph, forgets the hunt
+    /// (including <see cref="Relentless"/>) and goes calm. Used by behaviours that take over between fights,
+    /// such as the Lurker slipping away to stalk again.
+    /// </summary>
+    public void Disengage()
+    {
+        if (state == State.Dead || profile == null) return;
+        if (move != null) EndMove(false);
+        Relentless = false;
+        canSee = false;
+        if (telegraph != null) telegraph.Hide();
+        motor.Halt();
+        if (animator != null) animator.speed = 1f;
+        StartIdle();
+        PlayState(profile.locomotionState, .2f, 1f);
+    }
+
     private void Engage(bool alertAllies)
     {
         if (state == State.Dead) return;
