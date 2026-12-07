@@ -7,10 +7,10 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Meadow Grass
-  m_DiffuseTexture: {fileID: 2800000, guid: c8eb7b5359982a2459140efecbe77946, type: 2}
-  m_NormalMapTexture: {fileID: 2800000, guid: 7821ed08bad7eab409d5ff781df2e8a1, type: 2}
+  m_DiffuseTexture: {fileID: 2800000, guid: c7f214352ef6ff042bcec82c76f81c39, type: 2}
+  m_NormalMapTexture: {fileID: 2800000, guid: e1a99359f1b78f44eb6834e4d938c351, type: 2}
   m_MaskMapTexture: {fileID: 0}
-  m_TileSize: {x: 13, y: 13}
+  m_TileSize: {x: 5, y: 5}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0

@@ -106,7 +106,7 @@ public static class NewIslandTerrainBuilder
     {
         float floorH = Sample(h, L.GambleDen.x, L.GambleDen.y);
         float r = L.GambleRadius;
-        ForEachCellNear(L.GambleDen, r + 22f, (x, z, d) =>
+        ForEachCellNear(L.GambleDen, r + 70f, (x, z, d) =>
         {
             Vector2 p = new Vector2(x * Cell, z * Cell);
             Vector2 dir = (p - L.GambleDen).normalized;
@@ -120,7 +120,9 @@ public static class NewIslandTerrainBuilder
             float crag = 13f + 7f * L.Ridged(p.x / 9f, p.y / 9f, 2, 71f);
             float rise = ring * (1f - gap);
             if (rise > .001f) h[z, x] = Mathf.Lerp(h[z, x], Mathf.Max(h[z, x], floorH + crag), rise);
-            if (gap > .01f && along > r - 2f && along < r + 22f) h[z, x] = Mathf.Lerp(h[z, x], Mathf.Min(h[z, x], floorH + .3f + .06f * (along - r)), gap);
+            // the crevice floor: nearly level through the rocks, then a ramp (~17°) up and out until it meets the ground
+            float crevice = floorH + .3f + .06f * Mathf.Min(along - r, 22f) + .3f * Mathf.Max(0f, along - r - 22f);
+            if (gap > .01f && along > r - 2f && along < r + 70f) h[z, x] = Mathf.Lerp(h[z, x], Mathf.Min(h[z, x], crevice), gap);
         });
     }
 
@@ -178,7 +180,8 @@ public static class NewIslandTerrainBuilder
                 {
                     float t = s / (float)steps;
                     Vector2 p = Vector2.Lerp(trail[i], trail[i + 1], t);
-                    float wander = 7f * Mathf.Sin(Mathf.PI * t) * L.Fbm(p.x / 70f, p.y / 70f, 2, 81f + i);
+                    // (no wander on climbs: switchback legs run close together and must not drift into each other)
+                    float wander = L.TrailGrades[ti] > .4f ? 0f : 7f * Mathf.Sin(Mathf.PI * t) * L.Fbm(p.x / 70f, p.y / 70f, 2, 81f + i);
                     pts.Add(p + side * wander);
                 }
             }
@@ -322,7 +325,13 @@ public static class NewIslandTerrainBuilder
                 foreach (Vector4 p in L.LavaPools)
                     cracks = Mathf.Max(cracks, L.SS(p.z + 14f, p.z + 1f, Vector2.Distance(new Vector2(wx, wz), new Vector2(p.x, p.y)) + 3f * n1));
                 Over(w, Layer.LavaCracks, cracks);
-                Over(w, Layer.Dirt, L.SS(L.TrailHalfWidth + 1.4f, L.TrailHalfWidth - .8f, td + .9f * n1) * (1f - .6f * waste));
+                // trails are worn, not kept: grass grows back through the dirt in patches (same noise as the trail grass)
+                float worn = TrailWear(wx, wz);
+                float trail = L.SS(L.TrailHalfWidth + 1.4f, L.TrailHalfWidth - .8f, td + .9f * n1) * (1f - .6f * waste);
+                Over(w, Layer.Dirt, trail * Mathf.Lerp(.65f, 1f, worn));
+                // muddy, leaf-strewn stretches and forest litter along the trail, so it isn't one even surface
+                Over(w, Layer.Mud, trail * .75f * L.SS(.5f, .7f, L.Fbm(wx / 11f, wz / 11f, 2, 96f)));
+                Over(w, Layer.ForestFloor, trail * .6f * forest * L.SS(.35f, .6f, L.Fbm(wx / 5f, wz / 5f, 2, 97f)));
                 // trampled ground in the camp
                 float camp = Vector2.Distance(new Vector2(wx, wz), L.Camp);
                 Over(w, Layer.Dirt, L.SS(20f, 9f, camp + 5f * n1));
@@ -335,6 +344,22 @@ public static class NewIslandTerrainBuilder
         data.SetAlphamaps(0, 0, maps);
     }
 
+    /// <summary>How bare a trail is here (0 = grown over, 1 = worn to dirt). Shared with the foliage builder.</summary>
+    public static float TrailWear(float wx, float wz) => L.SS(.28f, .62f, L.Fbm(wx / 7f, wz / 7f, 2, 95f));
+
+    /// <summary>Repaints the textures only (heights recomputed for the masks, not written).</summary>
+    public static string RepaintOnly()
+    {
+        var data = AssetDatabase.LoadAssetAtPath<TerrainData>(DataPath);
+        if (data == null) return "no terrain data";
+        float[,] heights = Heights(out float[,] trailDist);
+        Paint(data, heights, trailDist);
+        TrailDistanceCache = trailDist;
+        EditorUtility.SetDirty(data);
+        AssetDatabase.SaveAssets();
+        return "terrain repainted";
+    }
+
     static void Over(float[] w, Layer layer, float amount)
     {
         amount = Mathf.Clamp01(amount);
@@ -344,6 +369,71 @@ public static class NewIslandTerrainBuilder
     }
 
     // ------------------------------------------------------------------ layers and textures
+
+    /// <summary>Use the FlipGameDev Terrain &amp; Grass pack textures for the natural layers (ash and ember cracks stay generated).</summary>
+    public static bool UsePackTextures = true;
+    const string PackTextures = "Assets/AssetPacks/FlipGameDev/Terrain&GrassPack/Art/Textures/Terrain_Textures/";
+
+    // layer -> (pack texture base name, tile size m, desaturation 0..1)
+    static readonly Dictionary<Layer, (string tex, float tile, float desat)> PackLayers = new Dictionary<Layer, (string, float, float)>
+    {
+        { Layer.Meadow, ("Grass", 5f, .3f) },
+        { Layer.ForestFloor, ("Grass_Leaves_1", 5f, .25f) },
+        { Layer.Sand, ("Sand", 5f, 0f) },
+        { Layer.Dirt, ("Mud", 4f, .1f) },          // packed earth: trails, camp, bare patches
+        { Layer.Mud, ("Mud_Leaves_1", 5f, .1f) },  // wet mud with leaf litter: swamp, and puddles on trails
+        { Layer.Rock, ("Rockwall", 8f, 0f) },
+    };
+
+    /// <summary>Re-applies the terrain layers (textures) without touching heights or painting.</summary>
+    public static string ApplyLayers()
+    {
+        var data = AssetDatabase.LoadAssetAtPath<TerrainData>(DataPath);
+        if (data == null) return "no terrain data";
+        data.terrainLayers = Layers();
+        EditorUtility.SetDirty(data);
+        AssetDatabase.SaveAssets();
+        return "terrain layers applied (" + (UsePackTextures ? "FlipGameDev textures" : "generated") + ")";
+    }
+
+    /// <summary>
+    /// Reads a pack PNG straight from disk (raw RGB, also for normal maps), halves it down to 1024 and saves it
+    /// DXT1-compressed under the island's texture folder, so the game doesn't need the pack (which isn't in git).
+    /// </summary>
+    static Texture2D PackTexture(string file, string assetName, bool normal, float desat)
+    {
+        string src = PackTextures + file;
+        if (!System.IO.File.Exists(src)) throw new System.Exception("missing " + src + " (is the FlipGameDev pack imported?)");
+        var raw = new Texture2D(2, 2, TextureFormat.RGBA32, false, normal);
+        raw.LoadImage(System.IO.File.ReadAllBytes(src));
+        int w = raw.width, h = raw.height;
+        Color32[] px = raw.GetPixels32();
+        Object.DestroyImmediate(raw);
+        while (w > 1024)
+        {
+            int nw = w / 2, nh = h / 2;
+            var half = new Color32[nw * nh];
+            for (int y = 0; y < nh; y++)
+                for (int x = 0; x < nw; x++)
+                {
+                    Color32 a = px[(2 * y) * w + 2 * x], b = px[(2 * y) * w + 2 * x + 1], c = px[(2 * y + 1) * w + 2 * x], d = px[(2 * y + 1) * w + 2 * x + 1];
+                    half[y * nw + x] = new Color32((byte)((a.r + b.r + c.r + d.r) / 4), (byte)((a.g + b.g + c.g + d.g) / 4), (byte)((a.b + b.b + c.b + d.b) / 4), 255);
+                }
+            px = half; w = nw; h = nh;
+        }
+        if (desat > 0f)
+            for (int i = 0; i < px.Length; i++)
+            {
+                Color c = px[i];
+                float l = c.r * .3f + c.g * .59f + c.b * .11f;
+                // pull toward grey and a little warmer (less saturated green)
+                px[i] = (Color32)new Color(Mathf.Lerp(c.r, l * 1.06f, desat), Mathf.Lerp(c.g, l, desat), Mathf.Lerp(c.b, l * .9f, desat), 1f);
+            }
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, true, normal) { name = assetName, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+        tex.SetPixels32(px); tex.Apply(true);
+        EditorUtility.CompressTexture(tex, TextureFormat.DXT1, TextureCompressionQuality.Best);
+        return SaveTexture(tex, TextureFolder + "/" + assetName + ".asset");
+    }
 
     static TerrainLayer[] Layers()
     {
@@ -360,11 +450,19 @@ public static class NewIslandTerrainBuilder
             string path = TerrainFolder + "/" + s.name + ".terrainlayer";
             var layer = AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
             if (layer == null) { layer = new TerrainLayer(); AssetDatabase.CreateAsset(layer, path); }
-            MakeTextures(s.layer, s.name, out Texture2D albedo, out Texture2D normal);
+            float tile = s.tile;
+            Texture2D albedo, normal;
+            if (UsePackTextures && PackLayers.TryGetValue(s.layer, out var pk))
+            {
+                albedo = PackTexture(pk.tex + "_AlbedoTransparency.png", s.name + " Pack Albedo", false, pk.desat);
+                normal = PackTexture(pk.tex + "_Normal.png", s.name + " Pack Normal", true, 0f);
+                tile = pk.tile;
+            }
+            else MakeTextures(s.layer, s.name, out albedo, out normal);
             layer.diffuseTexture = albedo;
             layer.normalMapTexture = normal;
             layer.normalScale = 1f;
-            layer.tileSize = new Vector2(s.tile, s.tile);
+            layer.tileSize = new Vector2(tile, tile);
             layer.smoothness = s.smooth;
             layer.metallic = 0f;
             EditorUtility.SetDirty(layer);

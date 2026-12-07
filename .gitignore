@@ -118,6 +118,8 @@ InitTestScene*.unity*
 /Assets/SyntyStudios.meta
 /Assets/AssetPacks/SyntyStudios/
 /Assets/AssetPacks/SyntyStudios.meta
+/Assets/AssetPacks/FlipGameDev/
+/Assets/AssetPacks/FlipGameDev.meta
 
 /_references_/
 # prevent token from being pushed to repo

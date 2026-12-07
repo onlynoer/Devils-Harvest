@@ -195,8 +195,28 @@ public static class NewIslandFoliageBuilder
 
     // ------------------------------------------------------------------ details
 
+    /// <summary>Grass from the FlipGameDev Terrain &amp; Grass pack (crossed cards) instead of the Synty grass meshes.</summary>
+    public static bool UseCardGrass = true;
+    const string CardSource = "Assets/AssetPacks/FlipGameDev/Terrain&GrassPack/Art/Textures/Grass_Billboard/";
+    const string CardFolder = "Assets/Environment/FlipGameDev/Grass";
+
+    /// <summary>Rebuilds only the grass/ground-cover layers (trees and bushes untouched).</summary>
+    public static string BuildGrassOnly()
+    {
+        var data = AssetDatabase.LoadAssetAtPath<TerrainData>(B.DataPath);
+        if (data == null) return "no terrain data; build the terrain first";
+        Material deadGrass = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "/Withered Foliage.mat");
+        Material meadowGrass = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "/Meadow Foliage.mat");
+        if (!UseCardGrass && (deadGrass == null || meadowGrass == null)) return "Synty grass materials missing; run Build()";
+        BuildDetails(data, HeightsOf(data), B.TrailDistanceCache ?? TrailDistanceFromScratch(), deadGrass, meadowGrass);
+        EditorUtility.SetDirty(data);
+        AssetDatabase.SaveAssets();
+        return "grass rebuilt (" + (UseCardGrass ? "FlipGameDev cards" : "Synty meshes") + "), layers " + data.detailPrototypes.Length;
+    }
+
     static void BuildDetails(TerrainData data, float[,] heights, float[,] trailDist, Material deadGrass, Material meadowGrass)
     {
+        if (UseCardGrass) { BuildCardDetails(data); PaintDetails(data, heights, trailDist); return; }
         var defs = new (string src, string name, Material mat, float minW, float maxW, float minH, float maxH)[]
         {
             (Adv + "SM_Env_Grass_01.prefab", "Tall Grass", meadowGrass, 2.6f, 3.8f, 2.9f, 4.4f),
@@ -229,10 +249,148 @@ public static class NewIslandFoliageBuilder
         data.SetDetailResolution(1024, 32);
         data.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
         data.detailPrototypes = protos.ToArray();
+        PaintDetails(data, heights, trailDist);
+    }
 
+    /// <summary>
+    /// The same 7 layers (same order, so painting is shared) made of crossed alpha-clipped cards: 3 quads, 6 triangles,
+    /// GPU-instanced, no shadows. Textures are copied out of the pack (it isn't in git) at 512 px.
+    /// </summary>
+    static void BuildCardDetails(TerrainData data)
+    {
+        B.EnsureFolder("Assets/Environment", "FlipGameDev");
+        B.EnsureFolder("Assets/Environment/FlipGameDev", "Grass");
+        Mesh card = CardMesh();
+        // The grass/fern textures are grayscale: they're tinted to the average colour of the terrain texture they grow
+        // on (meadow or forest floor), so blades and ground match. Flowers and reeds keep their own colours.
+        Color meadow = AverageColor(data.terrainLayers[(int)B.Layer.Meadow].diffuseTexture);
+        Color forestFloor = AverageColor(data.terrainLayers[(int)B.Layer.ForestFloor].diffuseTexture);
+        var defs = new (string tex, string name, Color ground, float bright, float minW, float maxW, float minH, float maxH)[]
+        {
+            // wide height ranges: nobody mows this island
+            ("Grass_1_Billboard.png", "Tall Grass", meadow, 1.05f, .8f, 1.6f, .7f, 2.2f),
+            ("Grass_1_Billboard.png", "Short Grass", meadow, 1.2f, .5f, 1.3f, .2f, 1.2f),
+            ("White_Daisies_Bilboard.png", "Meadow Flowers", Color.clear, 1f, .5f, .8f, .45f, .7f),
+            ("Wild_Lupine_Bilboard.png", "Wild Flowers", Color.clear, 1f, .45f, .7f, .45f, .75f),
+            ("Cattail_Bilboard.png", "Reeds", Color.clear, 1f, .8f, 1.2f, 1.2f, 1.8f),
+            ("Brake_Ferns_Bilboard.png", "Fern", forestFloor, 1.15f, .7f, 1.1f, .6f, 1f),
+            ("Pampas_Grass_Bilboard.png", "Withered Grass", new Color(.5f, .42f, .27f), 1f, .7f, 1.1f, .5f, .9f),
+            // thickets: head-high clumps in drifts, tall enough to hide a crouching player or an animal
+            ("Grass_1_Billboard.png", "Thicket Grass", meadow, .9f, 1.3f, 2f, 1.7f, 2.8f),
+            // the same grass tinted to the darker forest floor: mixed in gradually where the ground darkens (see PaintDetails)
+            ("Grass_1_Billboard.png", "Shaded Short Grass", forestFloor, 1.2f, .5f, 1.3f, .2f, 1.2f),
+            ("Grass_1_Billboard.png", "Shaded Tall Grass", forestFloor, 1.05f, .8f, 1.6f, .7f, 2.2f),
+        };
+        var shader = Shader.Find("Universal Render Pipeline/Simple Lit");
+        var protos = new List<DetailPrototype>();
+        foreach (var d in defs)
+        {
+            string texPath = CardFolder + "/" + d.tex;
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(texPath) == null) AssetDatabase.CopyAsset(CardSource + d.tex, texPath);
+            if (AssetImporter.GetAtPath(texPath) is TextureImporter ti)
+            {
+                ti.maxTextureSize = 512; ti.alphaIsTransparency = true; ti.mipmapEnabled = true; ti.mipMapsPreserveCoverage = true;
+                ti.alphaTestReferenceValue = .5f; ti.wrapMode = TextureWrapMode.Clamp; ti.SaveAndReimport();
+            }
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            if (tex == null) throw new System.Exception("missing grass texture " + CardSource + d.tex + " (is the FlipGameDev pack imported?)");
+
+            string matPath = CardFolder + "/" + d.name + " Card.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, matPath); }
+            mat.shader = shader;
+            Color tint = Color.white;
+            if (d.ground.a > 0f)
+            {
+                // tint so the card's average colour lands on the ground's average colour (times brightness)
+                Color cardAvg = AverageColor(tex);
+                float lum = Mathf.Max(.05f, cardAvg.r * .3f + cardAvg.g * .59f + cardAvg.b * .11f);
+                tint = new Color(Mathf.Clamp01(d.ground.r / lum * d.bright), Mathf.Clamp01(d.ground.g / lum * d.bright), Mathf.Clamp01(d.ground.b / lum * d.bright), 1f);
+            }
+            mat.SetTexture("_BaseMap", tex); mat.SetColor("_BaseColor", tint);
+            mat.SetFloat("_AlphaClip", 1f); mat.SetFloat("_Cutoff", .5f); mat.EnableKeyword("_ALPHATEST_ON");
+            mat.SetFloat("_Cull", 0f); mat.doubleSidedGI = true; // both faces
+            mat.SetFloat("_ReceiveShadows", 1f);
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            mat.enableInstancing = true;
+            EditorUtility.SetDirty(mat);
+
+            string prefabPath = CardFolder + "/" + d.name + " Card.prefab";
+            var go = new GameObject(d.name + " Card");
+            go.AddComponent<MeshFilter>().sharedMesh = card;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
+            Object.DestroyImmediate(go);
+
+            protos.Add(new DetailPrototype
+            {
+                prototype = prefab, usePrototypeMesh = true, renderMode = DetailRenderMode.VertexLit, useInstancing = true,
+                minWidth = d.minW, maxWidth = d.maxW, minHeight = d.minH, maxHeight = d.maxH,
+                healthyColor = Color.white, dryColor = Color.white, noiseSpread = 3f, alignToGround = .2f, positionJitter = 1f,
+                density = 1f, useDensityScaling = true,
+            });
+        }
+        // 16 cells per patch (~16 m): grass is culled to the camera view in smaller pieces, so less is drawn off screen
+        data.SetDetailResolution(1024, 16);
+        data.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
+        data.detailPrototypes = protos.ToArray();
+    }
+
+    /// <summary>Average colour of a texture (any format: drawn down to 1 pixel on the GPU).</summary>
+    static Color AverageColor(Texture tex)
+    {
+        if (tex == null) return new Color(.4f, .5f, .3f);
+        var rt = RenderTexture.GetTemporary(64, 64, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        Graphics.Blit(tex, rt);
+        var prev = RenderTexture.active; RenderTexture.active = rt;
+        var read = new Texture2D(64, 64, TextureFormat.RGBA32, false, false);
+        read.ReadPixels(new Rect(0, 0, 64, 64), 0, 0); read.Apply();
+        RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+        Color sum = Color.clear; float wsum = 0f;
+        foreach (var c in read.GetPixels()) { sum += c * c.a; wsum += c.a; } // ignore the cut-out (transparent) parts
+        Object.DestroyImmediate(read);
+        sum /= Mathf.Max(wsum, 1e-4f); sum.a = 1f;
+        return sum;
+    }
+
+    /// <summary>
+    /// A tuft of 4 blades (8 triangles), each a 1 x 1 m card set a little off the centre and leaning outward ~28°, so it
+    /// still reads as grass seen from above. Pivot at the bottom centre; normals point mostly up for soft, even lighting.
+    /// </summary>
+    static Mesh CardMesh()
+    {
+        string path = CardFolder + "/Grass Card.asset";
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (mesh == null) { mesh = new Mesh(); AssetDatabase.CreateAsset(mesh, path); }
+        mesh.Clear();
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var n = new List<Vector3>(); var t = new List<int>();
+        float lean = 28f * Mathf.Deg2Rad;
+        for (int i = 0; i < 4; i++)
+        {
+            float a = (i * 90f + 20f) * Mathf.Deg2Rad;
+            var outward = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            var side = new Vector3(-outward.z, 0, outward.x) * .5f;
+            Vector3 foot = outward * .12f, top = foot + outward * Mathf.Sin(lean) + Vector3.up * Mathf.Cos(lean);
+            int b = v.Count;
+            v.Add(foot - side); v.Add(foot + side); v.Add(top + side); v.Add(top - side);
+            uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(1, 0)); uv.Add(new Vector2(1, 1)); uv.Add(new Vector2(0, 1));
+            var up = (Vector3.up * 2f + outward).normalized;
+            for (int k = 0; k < 4; k++) n.Add(up);
+            t.AddRange(new[] { b, b + 2, b + 1, b, b + 3, b + 2 });
+        }
+        mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetNormals(n); mesh.SetTriangles(t, 0);
+        mesh.RecalculateBounds();
+        EditorUtility.SetDirty(mesh);
+        return mesh;
+    }
+
+    static void PaintDetails(TerrainData data, float[,] heights, float[,] trailDist)
+    {
         int res = 1024;
         float cell = L.Size / res;
-        var layers = new int[protos.Count][,];
+        var layers = new int[data.detailPrototypes.Length][,];
+        bool thickets = layers.Length > 7;
         for (int i = 0; i < layers.Length; i++) layers[i] = new int[res, res];
         var rng = new System.Random(777);
         for (int z = 0; z < res; z++)
@@ -263,26 +421,68 @@ public static class NewIslandFoliageBuilder
                     if (wet < .3f && !onTrail) layers[1][z, x] = r < .5f ? 2 : 1;
                     continue;
                 }
-                if (sandy || slope > 34f || onTrail || campD < 16f) continue;
+                if (sandy || slope > 34f || campD < 16f) continue;
+                if (onTrail)
+                {
+                    // grass creeping back over the trail where it's less worn (matches the terrain's patchy dirt)
+                    // sparser in the middle of the trail, thicker toward its edges
+                    float grown = (1f - B.TrailWear(wx, wz)) * Mathf.Lerp(.35f, 1f, L.SS(0f, L.TrailHalfWidth + .6f, td));
+                    if (r < .4f * grown) layers[1][z, x] = 1;
+                    else if (r < .43f * grown) layers[0][z, x] = 1;
+                    continue;
+                }
                 if (td < L.TrailHalfWidth + 2f || campD < 26f) { layers[1][z, x] = r < .5f ? 1 : 0; continue; }
 
                 float patches = L.SS(.16f, .4f, L.Fbm(wx / 30f, wz / 30f, 3, 401f));
+                float thicket = L.SS(.43f, .52f, L.Fbm(wx / 45f, wz / 45f, 3, 403f)) * L.SS(6f, 14f, td) * L.SS(40f, 60f, campD);
                 float rocky = L.SS(.7f, .9f, hw) * L.SS(22f, 32f, slope);
                 if (forest > .45f)
                 {
                     layers[5][z, x] = dense > .4f ? (r < .15f ? 1 : 0) : (r < .07f ? 1 : 0);
                     layers[1][z, x] = r < .6f ? 1 : 0;
                     if (patches > .6f && dense < .4f) layers[0][z, x] = 1;
+                    // thickets at the forest edges
+                    if (thickets && forest < .7f && dense < .3f && thicket > .5f) layers[7][z, x] = r < .6f ? 1 : 0;
                     continue;
                 }
                 if (rocky > .5f) { if (r < .3f) layers[1][z, x] = 1; continue; }
                 // meadows (and the gentler highland slopes): tall grass you can crouch in, in drifts
                 layers[1][z, x] = patches > .5f ? 1 : 2;
-                layers[0][z, x] = Mathf.RoundToInt(2.6f * patches * (1f - .6f * L.SS(.3f, .7f, hw)));
+                if (r > .8f) layers[0][z, x] = r > .9f ? 2 : 1; // stray tall tufts in the short grass
+                if (thickets && r > .985f && hw < .6f) layers[7][z, x] = 1; // the odd head-high clump on its own
+                layers[0][z, x] = Mathf.Max(layers[0][z, x], Mathf.RoundToInt(2.6f * patches * (1f - .6f * L.SS(.3f, .7f, hw)))); // keeps the stray tufts
+                // head-high thickets in drifts across the meadows (cover for the player, and for what hunts them)
+                if (thickets && thicket > .2f && hw < .6f) { layers[7][z, x] = thicket > .5f ? 2 : 1; layers[0][z, x] = 0; }
                 float flowers = L.SS(.35f, .6f, L.Fbm(wx / 18f, wz / 18f, 2, 402f));
                 if (r < .3f * flowers) layers[r < .15f * flowers ? 2 : 3][z, x] = 1;
             }
+        if (layers.Length > 9) BlendShadedGrass(layers, res, cell);
         for (int i = 0; i < layers.Length; i++) data.SetDetailLayer(0, 0, i, layers[i]);
+    }
+
+    /// <summary>
+    /// Where the ground darkens (forest floor, bare-earth patches) the grass swaps to its darker-tinted twin
+    /// cell by cell, with a probability that ramps up gradually, so the colour fades across instead of stepping.
+    /// A slow noise keeps a few hard-edged patches for that wild-island look.
+    /// </summary>
+    static void BlendShadedGrass(int[][,] layers, int res, float cell)
+    {
+        var rng = new System.Random(779);
+        for (int z = 0; z < res; z++)
+            for (int x = 0; x < res; x++)
+            {
+                if (layers[0][z, x] == 0 && layers[1][z, x] == 0) continue;
+                float wx = (x + .5f) * cell, wz = (z + .5f) * cell;
+                float forest = Mathf.Max(L.ForestWeight(wx, wz), L.DenseForestWeight(wx, wz) * 1.2f);
+                float n2 = L.Fbm(wx / 40f, wz / 40f, 2, 92f);
+                float bare = .8f * L.SS(.55f, .8f, n2) * (1f - forest);
+                float wide = L.Fbm(wx / 90f, wz / 90f, 2, 404f); // > .55: sharper edges here
+                float lo = wide > .55f ? .4f : .05f, hi = wide > .55f ? .55f : .8f;
+                float shade = L.SS(lo, hi, Mathf.Max(forest + .15f * L.Fbm(wx / 12f, wz / 12f, 2, 405f), bare));
+                if (shade <= 0f) continue;
+                if (layers[1][z, x] > 0 && rng.NextDouble() < shade) { layers[8][z, x] = layers[1][z, x]; layers[1][z, x] = 0; }
+                if (layers[0][z, x] > 0 && rng.NextDouble() < shade) { layers[9][z, x] = layers[0][z, x]; layers[0][z, x] = 0; }
+            }
     }
 
     // ------------------------------------------------------------------ baking prefabs
