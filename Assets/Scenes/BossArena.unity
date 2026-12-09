@@ -21640,6 +21640,7 @@ GameObject:
   - component: {fileID: 1340015689}
   - component: {fileID: 1340015688}
   - component: {fileID: 1340015687}
+  - component: {fileID: 1340015690}
   m_Layer: 0
   m_Name: Boss Encounter
   m_TagString: Untagged
@@ -21751,6 +21752,42 @@ Transform:
   - {fileID: 448593327}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1340015690
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1340015686}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ba2b99084a3d8d46a4e245ddc104c86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossPursuit
+  farGap: 14
+  wrathSeconds: {x: 6, y: 4}
+  unreachableSeconds: 12
+  reachGap: 4
+  leapCooldown: 9
+  diveState: Roar
+  landState: Slam
+  diveTime: 0.9
+  trackTime: 0.7
+  lockedTime: 0.75
+  slamRadius: 5
+  slamDamage: 32
+  slamKnockback: 12
+  diveSound:
+    clips:
+    - {fileID: 8300000, guid: 39db6a1024e462541800b7f3099d3481, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+  burstSound:
+    clips:
+    - {fileID: 8300000, guid: efd2f148cbb53534da6a0dfd09c4621d, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+  rocksAtKiter: 3
 --- !u!1001 &1344312038
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -45,6 +45,10 @@ public sealed class ArenaEruptions : MonoBehaviour
     /// <summary>0 = off, 1 = normal, 2 = enraged.</summary>
     public int Intensity { get; set; }
 
+    /// <summary>How many rocks of each eruption land around the player (the rest fall across the arena).
+    /// Raised by <see cref="BossPursuit"/> while the player keeps away from the boss.</summary>
+    public int RocksAtPlayer { get; set; } = 1;
+
     private Transform player;
     private EnemyBrain[] spared = new EnemyBrain[0];
     private float nextEruption;
@@ -69,16 +73,21 @@ public sealed class ArenaEruptions : MonoBehaviour
         Erupt(Intensity >= 2 ? enragedRocks : rocksPerEruption);
     }
 
-    /// <summary>Drops <paramref name="count"/> rocks now (one near the player). Also usable from other scripts.</summary>
+    /// <summary>Drops <paramref name="count"/> rocks now (<see cref="RocksAtPlayer"/> of them near the player).
+    /// Also usable from other scripts.</summary>
     public void Erupt(int count)
     {
+        int atPlayer = Mathf.Max(1, RocksAtPlayer);
+        count = Mathf.Max(count, atPlayer);
         CombatFeedback.PlayAt(rumbleSound, player != null ? player.position : center.position, 1f, 200f);
         CameraShake.Shake(player != null ? player.position : center.position, .25f, 200f);
         for (int i = 0; i < count; i++)
         {
             Vector3 aim;
-            if (i == 0 && player != null)
-                aim = player.position + Random.insideUnitSphere.Flat() * 2.5f; // keep the player moving
+            if (i < atPlayer && player != null)
+                // the first lands right by them, the others ring the ground around: keep moving
+                aim = player.position + (i == 0 ? Random.insideUnitSphere.Flat() * 2.5f
+                                                : Quaternion.Euler(0f, i * 360f / atPlayer, 0f) * Vector3.forward * Random.Range(3.5f, 6f));
             else
                 aim = center.position + Random.insideUnitSphere.Flat().normalized * Random.Range(0f, radius);
             if (TryGround(aim, out Vector3 ground)) StartCoroutine(Drop(ground, i * .18f));
