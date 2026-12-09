@@ -18,6 +18,7 @@ MonoBehaviour:
   iconRotation: {x: 12, y: -32, z: 0}
   bodyPrefab: {fileID: 1730397523188761046, guid: 20bb3a716f373f94bb146462fef86717, type: 3}
   meat: 5
+  coins: 10
   heldPosition: {x: -0.3, y: -0.35, z: 0.9}
   heldRotation: {x: -20, y: 70, z: 155}
   heldScale: 0.5

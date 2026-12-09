@@ -7,7 +7,7 @@ public sealed class HarvestTrade : MonoBehaviour
     public DevilDealer dealer;
     public DealerShopView shop;
     private SaveProgress progress;
-    private FirstQuotaDay quota;
+    private QuotaDays quota;
     private WeaponSystem weapons;
     private Player player;
     private PlayerMovement movement;
@@ -18,7 +18,10 @@ public sealed class HarvestTrade : MonoBehaviour
     private int openedFrame;
     private bool resumeInput;
     public bool IsOpen { get; private set; }
+    /// <summary>Meat for the altar (from delivered bodies and meat caches).</summary>
     public int Meat => progress.meat;
+    /// <summary>The Devil Dealer's currency, earned by selling him bodies.</summary>
+    public int Coins => progress.coins;
 
     private void Awake()
     {
@@ -27,7 +30,7 @@ public sealed class HarvestTrade : MonoBehaviour
         movement = GetComponent<PlayerMovement>();
         look = weapons.playerCamera.GetComponent<FirstPersonLook>();
         progress = SaveGameService.ActiveSave?.progress ?? new SaveProgress();
-        quota = GetComponent<FirstQuotaDay>();
+        quota = GetComponent<QuotaDays>();
         if (quota != null) quota.Bind(progress);
         if (progress.dealerWeapons == null) progress.dealerWeapons = new List<DealerWeaponSave>();
         if (progress.carriedBodies == null) progress.carriedBodies = new List<CarriedBodySave>();
@@ -205,21 +208,34 @@ public sealed class HarvestTrade : MonoBehaviour
         get
         {
             int total = 0;
-            if (weapons == null) return 0; // asked before Awake (FirstQuotaDay runs earlier)
+            if (weapons == null) return 0; // asked before Awake (QuotaDays runs earlier)
             for (int i = 0; i < weapons.Inventory.Capacity; i++)
                 if (weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body) total += body.meat;
             return total;
         }
     }
 
+    /// <summary>Coins the dealer would pay for the bodies in the hotbar.</summary>
+    public int CarriedBodyCoins
+    {
+        get
+        {
+            int total = 0;
+            if (weapons == null) return 0;
+            for (int i = 0; i < weapons.Inventory.Capacity; i++)
+                if (weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body) total += body.coins;
+            return total;
+        }
+    }
+
     /// <summary>
-    /// Hands every carried body over (at the altar or the dealer) and adds its meat to the balance.
-    /// Returns the meat gained.
+    /// Lays carried bodies on the altar, turning them into meat, until at least <paramref name="needed"/> meat is gained.
+    /// The rest stay in the hotbar (to sell, or for tomorrow). Returns the meat gained.
     /// </summary>
-    public int DeliverBodies()
+    public int DeliverBodies(int needed = int.MaxValue)
     {
         int gained = 0, bodies = 0;
-        for (int i = 0; i < weapons.Inventory.Capacity; i++)
+        for (int i = 0; i < weapons.Inventory.Capacity && gained < needed; i++)
         {
             if (!(weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body)) continue;
             weapons.Inventory.Remove(i);
@@ -234,21 +250,38 @@ public sealed class HarvestTrade : MonoBehaviour
         return gained;
     }
 
+    /// <summary>Sells every carried body (animals and devils alike) to the dealer for coins. Returns the coins gained.</summary>
+    public int SellBodies()
+    {
+        int gained = 0, bodies = 0;
+        for (int i = 0; i < weapons.Inventory.Capacity; i++)
+        {
+            if (!(weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body)) continue;
+            weapons.Inventory.Remove(i);
+            gained += body.coins;
+            bodies++;
+        }
+        if (bodies == 0) return 0;
+        progress.coins += gained;
+        CaptureInventory(progress);
+        SaveGameService.SaveActive();
+        return gained;
+    }
+
     public int OfferAmount => quota != null && quota.Accepting ? Mathf.Min(Meat + CarriedBodyMeat, quota.Remaining) : 0;
     public string AltarPrompt => OfferAmount > 0 ? $"offer {OfferAmount} meat" :
-        quota != null && quota.Result == 1 ? "Offering accepted. The quota is complete." :
-        quota != null && quota.Result == 2 ? "Nightfall. The altar is closed." :
+        quota != null && quota.Won ? "Fifty days. The devil is satisfied." :
+        quota != null && quota.Met ? $"Day {quota.Day}'s quota is paid. Come back at dawn." :
         $"No meat to offer. Still owed: {quota?.Remaining ?? 0}";
 
     public int OfferMeat()
     {
-        DeliverBodies();
         int amount = OfferAmount;
         if (amount <= 0) return 0;
+        // bodies first (only as many as the quota needs), then the meat balance pays the rest
+        if (Meat < amount) DeliverBodies(amount - Meat);
         progress.meat -= amount;
-        progress.meatOffered += amount;
-        if (quota.Remaining == 0) progress.firstQuotaResult = 1;
-        SaveGameService.SaveActive();
+        quota.Offer(amount);
         return amount;
     }
 
@@ -270,7 +303,6 @@ public sealed class HarvestTrade : MonoBehaviour
     public void Open()
     {
         if (IsOpen || player.IsDead) return;
-        DeliverBodies(); // the dealer takes the bodies first, so the shop shows the new balance
         openedFrame = Time.frameCount;
         IsOpen = true;
         GamePause.OverlayOpened(); // Escape closes the shop instead of opening the pause menu
@@ -322,7 +354,7 @@ public sealed class HarvestTrade : MonoBehaviour
         if (existing >= 0) weapons.Inventory.Select(existing);
         else
         {
-            if (saved == null && Meat < offer.price) return;
+            if (saved == null && Coins < offer.price) return;
             // A paid item dropped with Q can also be reclaimed at the counter.
             var dropped = saved != null ? FindDropped(offer.id) : null;
             int ammo = dropped != null ? dropped.LoadedAmmo : saved?.ammo ?? offer.weapon.maxAmmo;
@@ -331,7 +363,7 @@ public sealed class HarvestTrade : MonoBehaviour
             if (dropped != null) dropped.gameObject.SetActive(false);
             if (saved == null)
             {
-                progress.meat -= offer.price;
+                progress.coins -= offer.price;
                 progress.dealerWeapons.Add(new DealerWeaponSave { id = offer.id, ammo = ammo });
             }
         }

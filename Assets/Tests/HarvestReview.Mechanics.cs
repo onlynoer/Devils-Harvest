@@ -19,7 +19,7 @@ public sealed partial class HarvestReview
     private static IEnumerator Mechanics()
     {
         var world = SaveGameService.ActiveSave.progress;
-        var quota = p.GetComponent<FirstQuotaDay>();
+        var quota = p.GetComponent<QuotaDays>();
         var cam = gun.playerCamera;
         float normal = cam.fieldOfView;
         // Isolate the one-meat boundary. Natural first-day prey drop five at a time.
@@ -167,7 +167,7 @@ public sealed partial class HarvestReview
         Player();
         cam = gun.playerCamera;
         world = SaveGameService.ActiveSave.progress;
-        quota = p.GetComponent<FirstQuotaDay>();
+        quota = p.GetComponent<QuotaDays>();
         Check(Mathf.Abs(quota.DayFraction - .5f) < .02f && world.exploredCaches.Count == 3 && !Object.FindObjectsByType<PowerupPickup>().Any(r => !string.IsNullOrEmpty(r.cacheId)) && PlayerPowerups.For(p.gameObject).ActivePowerups.Count > 0, "reload restored clock, used caches and remaining boost");
         var sky = RenderSettings.skybox;
         float dayExposure = sky.GetFloat("_Exposure");

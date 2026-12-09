@@ -475,7 +475,7 @@ public sealed partial class HarvestReview : MonoBehaviour
         yield return Frames(6);
         Player();
         if (routeMode == "day") p.StartCoroutine(CaptureClip("01-reveal", 50));
-        var day = p.GetComponent<FirstQuotaDay>();
+        var day = p.GetComponent<QuotaDays>();
         Check(day.objective.text.Contains("before nightfall"), "fresh harvest opens with the live offering demand");
         yield return Pic(routeMode + "-reveal");
         yield return Frames(63);

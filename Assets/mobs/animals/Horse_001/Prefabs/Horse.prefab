@@ -10,11 +10,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3851015956068934392, guid: dfb23d60f30c46847ba7815aa09e2567, type: 3}
       propertyPath: m_RunSpeed
-      value: 6.5
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 3851015956068934392, guid: dfb23d60f30c46847ba7815aa09e2567, type: 3}
       propertyPath: m_WalkSpeed
-      value: 1.2
+      value: 3.5
       objectReference: {fileID: 0}
     - target: {fileID: 3851015956068934392, guid: dfb23d60f30c46847ba7815aa09e2567, type: 3}
       propertyPath: m_RotateSpeed

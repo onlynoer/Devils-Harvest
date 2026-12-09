@@ -132,7 +132,8 @@ public static class NewIslandTerrainBuilder
         Vector2 f = L.DealerCaveFacing.normalized;
         Vector2 mouth = L.DealerCave + f * 9f;
         float floorH = Sample(h, mouth.x, mouth.y) + .2f;
-        ForEachCellNear(L.DealerCave, 40f, (x, z, d) =>
+        // (the work area must reach far enough for the ramp to meet the ground; cut short, it ended as a wall)
+        ForEachCellNear(L.DealerCave, 90f, (x, z, d) =>
         {
             Vector2 v = new Vector2(x * Cell, z * Cell) - L.DealerCave;
             float along = Vector2.Dot(v, f);
@@ -147,7 +148,7 @@ public static class NewIslandTerrainBuilder
             float w = Mathf.Max(wall, back);
             if (w > .001f) h[z, x] = Mathf.Max(h[z, x], Mathf.Lerp(h[z, x], floorH + 10.5f, w));
             // a walkable ramp down from the mouth (about 23 degrees), built up where the hillside falls away
-            if (along > 6f)
+            if (along > 6f && along < 85f)
             {
                 float ramp = floorH - .42f * (along - 7f);
                 float wr = L.SS(7f, 3.5f, across);
@@ -314,7 +315,9 @@ public static class NewIslandTerrainBuilder
                 float swamp = L.SwampWeight(wx, wz);
                 Over(w, Layer.Mud, L.SS(.3f, .65f, swamp + .2f * n1) * L.SS(24f, 22f, ht));
                 float hw = L.HighlandWeight(wx, wz);
-                float rocky = Mathf.Max(L.SS(26f, 36f, slope + 6f * n1), L.SS(.78f, .95f, hw) * L.SS(.15f, .45f, n2 + .25f * n3));
+                // slopes: grass gives way to dirt and loose stone, then bare rock on the steep faces
+                Over(w, Layer.Dirt, .8f * L.SS(13f, 22f, slope + 5f * n1 + 3f * n3) * (1f - L.SS(.3f, .6f, swamp)));
+                float rocky = Mathf.Max(L.SS(23f, 32f, slope + 6f * n1), L.SS(.78f, .95f, hw) * L.SS(.15f, .45f, n2 + .25f * n3));
                 // highland grass thins to scree before the rock
                 Over(w, Layer.Dirt, .35f * L.SS(.45f, .8f, hw) * L.SS(.0f, .4f, n3 + .3f));
                 Over(w, Layer.Rock, rocky);

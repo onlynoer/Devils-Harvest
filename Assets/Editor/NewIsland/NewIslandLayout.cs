@@ -74,6 +74,19 @@ public static class NewIslandLayout
         return sum / norm;
     }
 
+    /// <summary>Ridged noise with rounded crests (no knife-edge creases): for rolling ground, not rock.</summary>
+    public static float RidgedSoft(float x, float z, int octaves, float seed)
+    {
+        float sum = 0f, amp = 1f, norm = 0f, f = 1f;
+        for (int i = 0; i < octaves; i++)
+        {
+            float v = Mathf.PerlinNoise(x * f + seed * 9.7f + i * 5.5f, z * f + seed * 2.9f - i * 4.4f) * 2f - 1f;
+            float n = 1f - Mathf.Sqrt(v * v + .04f) + .2f; // sqrt(v² + k) rounds off the crease at the crest
+            sum += amp * n * n; norm += amp; amp *= .45f; f *= 2.1f;
+        }
+        return sum / norm;
+    }
+
     public static float Ridged(float x, float z, int octaves, float seed)
     {
         float sum = 0f, amp = 1f, norm = 0f, f = 1f;
@@ -152,17 +165,30 @@ public static class NewIslandLayout
         // the island climbs toward its middle (a broad old volcanic rise), not a flat plain
         h += 16f * SS(40f, 300f, inland);
         // rolling hills and knolls; kept gentle around camp so the base stays level and open
-        float calm = SS(55f, 150f, Vector2.Distance(new Vector2(x, z), Camp)) * (1f - SS(.05f, .4f, HighlandWeight(x, z))); // the highlands have their own shape
+        float calm = SS(55f, 150f, Vector2.Distance(new Vector2(x, z), Camp)) * (1f - SS(.1f, .6f, HighlandWeight(x, z))); // the highlands have their own shape (hills fade out slowly into them)
         float hills = SS(.3f, .62f, Fbm(x / 140f, z / 140f, 3, 13f));
-        h += calm * SS(30f, 140f, inland) * (15f * hills + 4.5f * Ridged(x / 70f, z / 70f, 2, 14f));
+        h += calm * SS(30f, 140f, inland) * (24f * hills + 7f * RidgedSoft(x / 70f, z / 70f, 2, 14f));
+        // the middle of the island: a broken ridge country of crests and valleys (the pads level the places on it)
+        float middle = calm * SS(300f, 110f, Vector2.Distance(new Vector2(x, z), Centre)) * (1f - SS(.1f, .35f, SwampWeight(x, z)));
+        h += middle * (20f * RidgedSoft(x / 115f, z / 115f, 3, 18f) + 9f * Fbm(x / 45f, z / 45f, 2, 19f) - 6f);
+        // inland cliffs: raised shelves with steep rock faces (two tiers), away from camp, beaches, swamp and wasteland
+        float shelfMask = calm * SS(60f, 130f, inland) * (1f - SS(.1f, .35f, SwampWeight(x, z))) * SS(1.5f, 1.9f, WastelandRadial(x, z));
+        if (shelfMask > 0f)
+        {
+            float edge = Fbm(x / 150f, z / 150f, 3, 16f) + .03f * Fbm(x / 12f, z / 12f, 2, 17f); // ragged cliff line
+            // broken into separate escarpments (not one continuous wall), with faces steep but not sheer
+            float broken = SS(.0f, .25f, Fbm(x / 70f, z / 70f, 2, 20f));
+            h += shelfMask * broken * (9f * SS(.47f, .515f, edge) + 6f * SS(.555f, .6f, edge));
+        }
         h += 2.5f * Fbm(x / 20f, z / 20f, 2, 15f) * SS(10f, 60f, inland); // small lumps and dips underfoot
 
         // rocky highlands: a broad massif with a ridged crown and the lookout on top
         float hw = HighlandWeight(x, z);
         if (hw > 0f)
         {
-            float crown = Mathf.Pow(hw, 1.35f);
-            float ridges = Ridged(x / 95f, z / 95f, 4, 21f);
+            // the foot flares out gently (no wall where the massif meets the lowland); the ridges grow in toward the top
+            float crown = Mathf.Pow(hw, 1.6f);
+            float ridges = Ridged(x / 95f, z / 95f, 4, 21f) * SS(.12f, .5f, hw);
             h += crown * (62f + 34f * ridges) + hw * 6f * Fbm(x / 22f, z / 22f, 2, 22f);
         }
 
@@ -211,7 +237,7 @@ public static class NewIslandLayout
         land = Mathf.Lerp(land, h, SS(.25f, .6f, hw) * SS(-2f, 14f, inland));
         // rocky bluffs on stretches of the coast (none on the southern beaches or the shipwreck bay)
         float bluff = CoastBluff(x, z);
-        if (bluff > 0f) land = Mathf.Lerp(land, Mathf.Max(land, h + 4f + 5f * Ridged(x / 25f, z / 25f, 2, 64f)), bluff * SS(-3f, 10f, inland));
+        if (bluff > 0f) land = Mathf.Lerp(land, Mathf.Max(land, h + 4f + 5f * Ridged(x / 25f, z / 25f, 2, 64f)), bluff * SS(-3f, 10f, inland) * SS(70f, 25f, inland)); // only along the shore
 
         float seaFloor = 6f + 3f * Fbm(x / 80f, z / 80f, 2, 63f);
         float shallows = Mathf.Lerp(seaFloor, 17.2f, SS(-55f, 0f, inland));

@@ -4,12 +4,12 @@ using UnityEngine.UI;
 
 public sealed class QuotaCompass : MonoBehaviour
 {
-    private FirstQuotaDay quota;
+    private QuotaDays quota;
     private WeaponSystem weapons;
     private Transform altar, dealer;
     private RectTransform panel, altarArrow, dealerArrow;
 
-    public void Bind(FirstQuotaDay day, TMP_Text objective)
+    public void Bind(QuotaDays day, TMP_Text objective)
     {
         quota = day;
         weapons = GetComponent<WeaponSystem>();

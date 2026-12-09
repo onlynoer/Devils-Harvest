@@ -14,8 +14,10 @@ public sealed class SaveProgress
     public int harvestedItems;
     public int meat;
     public int meatOffered;
+    /// <summary>The Devil Dealer's currency: earned by selling bodies to him, spent on his guns.</summary>
+    public int coins;
     public float firstDayElapsed;
-    public int firstQuotaResult; // 0 active, 1 met, 2 expired
+    public int firstQuotaResult; // 0 a day in progress, 1 today's quota met, 3 all 50 days survived (2: old "expired", read as 0)
     public string equippedDealerId;
     public List<DealerWeaponSave> fieldGuns = new List<DealerWeaponSave>();
     public List<string> spentAmmoBoxes = new List<string>();

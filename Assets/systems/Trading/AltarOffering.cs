@@ -8,6 +8,11 @@ public sealed class AltarOffering : MonoBehaviour, IInteractable
     private Light ember;
     public float Progress => Mathf.Clamp01(elapsed / HoldSeconds);
 
+    private void Awake()
+    {
+        if (GetComponent<AltarGauge>() == null) gameObject.AddComponent<AltarGauge>();
+    }
+
     public string GetPrompt(WeaponSystem user) => user.GetComponent<HarvestTrade>()?.AltarPrompt;
     public bool CanInteract(WeaponSystem user) => user.TryGetComponent(out HarvestTrade trade) && trade.OfferAmount > 0;
 

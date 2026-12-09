@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// A carried body in the hotbar (one per slot). Picked up from a dead creature, dropped back into the world as a
-/// ragdoll, and delivered to the altar or the dealer for <see cref="meat"/>. Lives in
+/// ragdoll, laid on the altar for <see cref="meat"/> or sold to the dealer for <see cref="coins"/>. Lives in
 /// <c>Assets/Resources/Creature Bodies/</c> so saved games can find it again by name.
 /// </summary>
 [CreateAssetMenu(fileName = "NewCreatureBody", menuName = "Creatures/Creature Body Item")]
@@ -13,8 +13,10 @@ public sealed class CreatureBodyItem : InventoryItemData
     [Header("Body")]
     [Tooltip("The creature prefab spawned (already dead) when this body is dropped. Also used for the hotbar icon.")]
     public GameObject bodyPrefab;
-    [Tooltip("Meat this body is worth when delivered to the altar or the dealer.")]
+    [Tooltip("Meat this body is worth when laid on the altar.")]
     [Min(0)] public int meat = 5;
+    [Tooltip("Coins the Devil Dealer pays for this body.")]
+    [Min(0)] public int coins = 6;
 
     [Header("Held (when selected in the hotbar)")]
     [Tooltip("Offset from the player's Hand (m). Updates live in Play Mode.")]

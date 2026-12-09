@@ -19,7 +19,7 @@ public static class NewIslandFoliageBuilder
     const string Adv = "Assets/Environment/Synty/PolygonAdventure/Prefabs/Environments/";
     const string Kn = "Assets/Environment/Synty/PolygonKnights/Prefabs/Environments/";
 
-    enum T { Broadleaf, Pine, TallPine, Birch, Twisted, Dead, Charred, Palm, Bush }
+    enum T { Broadleaf, Pine, TallPine, Birch, Twisted, Dead, Charred, Palm, Bush, Tropical }
 
     class Proto { public T kind; public string source; public float trunk; public bool collider; public Material material; public int index = -1; }
 
@@ -62,6 +62,14 @@ public static class NewIslandFoliageBuilder
             new Proto { kind = T.Charred, source = Adv + "SM_Env_TreeDead_02.prefab", trunk = .3f, collider = true, material = charred },
             new Proto { kind = T.Palm, source = "Assets/Environment/Prefabs/Coastal Palm 1.prefab", trunk = .25f, collider = true },
             new Proto { kind = T.Palm, source = "Assets/Environment/Prefabs/Coastal Palm 2.prefab", trunk = .25f, collider = true },
+            new Proto { kind = T.Palm, source = "Assets/Environment/Prefabs/Coastal Palm 3.prefab", trunk = .25f, collider = true },
+            // tropical broadleaves: mixed into the forests and the lowland copses so the island reads as an island
+            new Proto { kind = T.Tropical, source = "Assets/Environment/Prefabs/Rainforest Broadleaf 1.prefab", trunk = .3f, collider = true },
+            new Proto { kind = T.Tropical, source = "Assets/Environment/Prefabs/Rainforest Broadleaf 2.prefab", trunk = .3f, collider = true },
+            new Proto { kind = T.Tropical, source = "Assets/Environment/Prefabs/Rainforest Broadleaf 3.prefab", trunk = .3f, collider = true },
+            new Proto { kind = T.Tropical, source = "Assets/Environment/Prefabs/Rainforest Broadleaf 4.prefab", trunk = .3f, collider = true },
+            new Proto { kind = T.Bush, source = "Assets/Environment/Prefabs/Tropical Broadleaf Shrub.prefab" },
+            new Proto { kind = T.Bush, source = "Assets/Environment/Prefabs/Tropical Fern Fan.prefab" },
             new Proto { kind = T.Bush, source = Adv + "SM_Env_Bush_01.prefab" },
             new Proto { kind = T.Bush, source = Adv + "SM_Env_Bush_02.prefab" },
             new Proto { kind = T.Bush, source = Adv + "SM_Env_Bush_03.prefab" },
@@ -110,7 +118,7 @@ public static class NewIslandFoliageBuilder
                 else if (sandy && wrad < 1.8f) chance = 0f; // no palms on the scar's shore
                 else if (sandy)
                 {
-                    pick = Of(T.Palm); chance = .05f * L.SS(0f, .4f, clump + .2f); scaleMin = .9f; scaleMax = 1.25f;
+                    pick = Of(T.Palm); chance = .1f * L.SS(0f, .4f, clump + .3f); scaleMin = .9f; scaleMax = 1.25f;
                 }
                 else if (dense > .35f)
                 {
@@ -121,7 +129,7 @@ public static class NewIslandFoliageBuilder
                 else if (forest > .3f)
                 {
                     float r = R();
-                    pick = r < .45f ? Of(T.Broadleaf) : r < .8f ? Of(T.Pine) : Of(T.Birch);
+                    pick = r < .3f ? Of(T.Broadleaf) : r < .55f ? Of(T.Tropical) : r < .85f ? Of(T.Pine) : Of(T.Birch);
                     chance = .32f * L.SS(.3f, .65f, forest); scaleMin = 1.6f; scaleMax = 2.4f;
                 }
                 else if (hw > .25f)
@@ -130,14 +138,21 @@ public static class NewIslandFoliageBuilder
                 }
                 else
                 {
-                    // meadow: scattered copses
-                    pick = R() < .75f ? Of(T.Broadleaf) : Of(T.Birch); chance = .012f + .11f * L.SS(.25f, .55f, clump); scaleMin = 1.6f; scaleMax = 2.4f;
+                    // meadow: scattered copses; toward the coast, palms and tropical broadleaves take over
+                    float coastal = L.SS(160f, 60f, inland);
+                    float r = R();
+                    pick = r < .35f * coastal ? Of(T.Palm) : r < .3f + .35f * coastal ? Of(T.Tropical) : r < .85f ? Of(T.Broadleaf) : Of(T.Birch); chance = .012f + .11f * L.SS(.25f, .55f, clump); scaleMin = 1.6f; scaleMax = 2.4f;
                 }
                 if (slope > 36f) chance *= .2f;
+                if (slope > 38f) chance = 0f; // a trunk on ground this steep hangs in the air on its downhill side
 
                 if (pick != null && pick.Length > 0 && R() < chance)
                 {
-                    AddTree(trees, data, pick[rng.Next(pick.Length)], wx, wz, h, Mathf.Lerp(scaleMin, scaleMax, R()), R());
+                    int idx = pick[rng.Next(pick.Length)];
+                    // the palms and rainforest trees are built at real size; the Synty trees need scaling up
+                    T kind = protos.First(q => q.index == idx).kind;
+                    if (kind == T.Palm || kind == T.Tropical) { scaleMin = .85f; scaleMax = 1.3f; }
+                    AddTree(trees, data, idx, wx, wz, h, Mathf.Lerp(scaleMin, scaleMax, R()), R());
                     counts++;
                 }
                 else if (waste < .3f && !sandy && R() < BushChance(dense, forest, hw, swamp, clump, slope))
@@ -197,6 +212,8 @@ public static class NewIslandFoliageBuilder
 
     /// <summary>Grass from the FlipGameDev Terrain &amp; Grass pack (crossed cards) instead of the Synty grass meshes.</summary>
     public static bool UseCardGrass = true;
+    /// <summary>Grass colour: how much it's greyed out (0..1) and dimmed (multiplier). Raise/lower to taste.</summary>
+    public static float GrassMute = .27f, GrassDim = .86f;
     const string CardSource = "Assets/AssetPacks/FlipGameDev/Terrain&GrassPack/Art/Textures/Grass_Billboard/";
     const string CardFolder = "Assets/Environment/FlipGameDev/Grass";
 
@@ -286,7 +303,7 @@ public static class NewIslandFoliageBuilder
         foreach (var d in defs)
         {
             string texPath = CardFolder + "/" + d.tex;
-            if (AssetDatabase.LoadAssetAtPath<Texture2D>(texPath) == null) AssetDatabase.CopyAsset(CardSource + d.tex, texPath);
+            WriteShadedCard(CardSource + d.tex, texPath);
             if (AssetImporter.GetAtPath(texPath) is TextureImporter ti)
             {
                 ti.maxTextureSize = 512; ti.alphaIsTransparency = true; ti.mipmapEnabled = true; ti.mipMapsPreserveCoverage = true;
@@ -306,6 +323,10 @@ public static class NewIslandFoliageBuilder
                 Color cardAvg = AverageColor(tex);
                 float lum = Mathf.Max(.05f, cardAvg.r * .3f + cardAvg.g * .59f + cardAvg.b * .11f);
                 tint = new Color(Mathf.Clamp01(d.ground.r / lum * d.bright), Mathf.Clamp01(d.ground.g / lum * d.bright), Mathf.Clamp01(d.ground.b / lum * d.bright), 1f);
+                // the darkened roots pull the card's average down, which would push the tips too bright: rein it in,
+                // and mute the colour a little so it sits with the low-poly trees
+                float grey = tint.r * .3f + tint.g * .59f + tint.b * .11f;
+                tint = Color.Lerp(tint, new Color(grey, grey, grey), GrassMute) * GrassDim; tint.a = 1f;
             }
             mat.SetTexture("_BaseMap", tex); mat.SetColor("_BaseColor", tint);
             mat.SetFloat("_AlphaClip", 1f); mat.SetFloat("_Cutoff", .5f); mat.EnableKeyword("_ALPHATEST_ON");
@@ -337,6 +358,34 @@ public static class NewIslandFoliageBuilder
         data.detailPrototypes = protos.ToArray();
     }
 
+    /// <summary>
+    /// Writes the pack's card texture with its lower part darkened (a soft fade from about 35% brightness at the root
+    /// to full at ~55% up): fake ambient occlusion, giving the tufts depth now that grass casts no shadows.
+    /// Overwrites the copy in CardFolder (GUID kept); the pack itself is never changed.
+    /// </summary>
+    static void WriteShadedCard(string source, string target)
+    {
+        if (!System.IO.File.Exists(source)) throw new System.Exception("missing grass texture " + source + " (is the FlipGameDev pack imported?)");
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false, false);
+        tex.LoadImage(System.IO.File.ReadAllBytes(source)); // row 0 is the bottom
+        int w = tex.width, h = tex.height;
+        var px = tex.GetPixels32();
+        for (int y = 0; y < h; y++)
+        {
+            float k = Mathf.Lerp(.35f, 1f, L.SS(0f, .55f, y / (float)(h - 1)));
+            for (int x = 0; x < w; x++)
+            {
+                int i = y * w + x;
+                var c = px[i];
+                px[i] = new Color32((byte)(c.r * k), (byte)(c.g * k), (byte)(c.b * k), c.a);
+            }
+        }
+        tex.SetPixels32(px); tex.Apply(false);
+        System.IO.File.WriteAllBytes(target, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+        AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceUpdate);
+    }
+
     /// <summary>Average colour of a texture (any format: drawn down to 1 pixel on the GPU).</summary>
     static Color AverageColor(Texture tex)
     {
@@ -355,8 +404,10 @@ public static class NewIslandFoliageBuilder
     }
 
     /// <summary>
-    /// A tuft of 4 blades (8 triangles), each a 1 x 1 m card set a little off the centre and leaning outward ~28°, so it
-    /// still reads as grass seen from above. Pivot at the bottom centre; normals point mostly up for soft, even lighting.
+    /// A star-shaped tuft of 5 blades (10 triangles). Each blade is turned to its own angle and slid sideways by a
+    /// different amount, so they cross over the middle at different points (no hollow centre, more depth). Blades lean
+    /// alternately a little to either side so the tuft still reads as grass from above. Pivot at the bottom centre;
+    /// normals point mostly up for soft, even lighting.
     /// </summary>
     static Mesh CardMesh()
     {
@@ -365,17 +416,22 @@ public static class NewIslandFoliageBuilder
         if (mesh == null) { mesh = new Mesh(); AssetDatabase.CreateAsset(mesh, path); }
         mesh.Clear();
         var v = new List<Vector3>(); var uv = new List<Vector2>(); var n = new List<Vector3>(); var t = new List<int>();
-        float lean = 28f * Mathf.Deg2Rad;
-        for (int i = 0; i < 4; i++)
+        float[] angle = { 0f, 38f, 71f, 109f, 146f };      // uneven spacing round the star
+        float[] slide = { 0f, .11f, -.08f, .14f, -.13f };   // sideways offset off the centre (m)
+        float[] tilt = { 8f, -18f, 16f, -14f, 20f };        // lean (degrees) to one side or the other
+        float[] scale = { 1f, .9f, .95f, .85f, .92f };      // slightly different blade heights
+        for (int i = 0; i < angle.Length; i++)
         {
-            float a = (i * 90f + 20f) * Mathf.Deg2Rad;
-            var outward = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-            var side = new Vector3(-outward.z, 0, outward.x) * .5f;
-            Vector3 foot = outward * .12f, top = foot + outward * Mathf.Sin(lean) + Vector3.up * Mathf.Cos(lean);
+            float a = angle[i] * Mathf.Deg2Rad;
+            var along = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            var normal = new Vector3(-along.z, 0, along.x);
+            Vector3 side = along * .5f, foot = normal * slide[i];
+            float lean = tilt[i] * Mathf.Deg2Rad, hgt = scale[i];
+            Vector3 top = foot + (normal * Mathf.Sin(lean) + Vector3.up * Mathf.Cos(lean)) * hgt;
             int b = v.Count;
             v.Add(foot - side); v.Add(foot + side); v.Add(top + side); v.Add(top - side);
             uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(1, 0)); uv.Add(new Vector2(1, 1)); uv.Add(new Vector2(0, 1));
-            var up = (Vector3.up * 2f + outward).normalized;
+            var up = (Vector3.up * 2f + normal * Mathf.Sign(tilt[i])).normalized;
             for (int k = 0; k < 4; k++) n.Add(up);
             t.AddRange(new[] { b, b + 2, b + 1, b, b + 3, b + 2 });
         }
@@ -454,7 +510,7 @@ public static class NewIslandFoliageBuilder
                 // head-high thickets in drifts across the meadows (cover for the player, and for what hunts them)
                 if (thickets && thicket > .2f && hw < .6f) { layers[7][z, x] = thicket > .5f ? 2 : 1; layers[0][z, x] = 0; }
                 float flowers = L.SS(.35f, .6f, L.Fbm(wx / 18f, wz / 18f, 2, 402f));
-                if (r < .3f * flowers) layers[r < .15f * flowers ? 2 : 3][z, x] = 1;
+                if (r < .5f * flowers + .03f) layers[r < .25f * flowers ? 2 : 3][z, x] = 1; // wildflowers, in drifts and a few strays
             }
         if (layers.Length > 9) BlendShadedGrass(layers, res, cell);
         for (int i = 0; i < layers.Length; i++) data.SetDetailLayer(0, 0, i, layers[i]);
