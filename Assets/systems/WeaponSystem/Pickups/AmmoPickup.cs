@@ -1,8 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// One-use ammo box: refills the player's selected weapon to max ammo, then disappears.
-/// Needs a Collider so the player's look raycast can hit it.
+/// One-use ammo crate: refills the player's selected weapon to max ammo, then disappears.
+/// Crates placed in the scene stay used up in the save; crates dropped from the hotbar (<see cref="AmmoCrateItem"/>)
+/// are one-offs and aren't saved. Needs a Collider so the player's look raycast can hit it.
 /// </summary>
 public class AmmoPickup : MonoBehaviour, IInteractable
 {
@@ -12,8 +13,14 @@ public class AmmoPickup : MonoBehaviour, IInteractable
     [SerializeField] private string fullPrompt = "Ammo full";
 
     private string saveId;
+    private bool dropped;
+
+    /// <summary>Called on a crate dropped from the hotbar, before Start: it isn't part of the saved scene.</summary>
+    public void MarkDropped() => dropped = true;
+
     private void Start()
     {
+        if (dropped) return;
         saveId = WeaponPickup.SceneKey(transform);
         if (SaveGameService.ActiveSave?.progress.spentAmmoBoxes?.Contains(saveId) == true)
             gameObject.SetActive(false);
@@ -46,13 +53,14 @@ public class AmmoPickup : MonoBehaviour, IInteractable
     {
         if (!CanInteract(user)) return;
         user.Inventory.Selected.Refill();
-        var progress = SaveGameService.ActiveSave?.progress;
+        var progress = dropped ? null : SaveGameService.ActiveSave?.progress;
         if (progress != null)
         {
             if (progress.spentAmmoBoxes == null) progress.spentAmmoBoxes = new System.Collections.Generic.List<string>();
             if (!progress.spentAmmoBoxes.Contains(saveId)) progress.spentAmmoBoxes.Add(saveId);
         }
         user.Audio.Play(user.Inventory.Selected.Definition.reloadSound);
+        if (dropped) { Destroy(gameObject); return; }
         gameObject.SetActive(false);
         SaveGameService.SaveActive();
     }

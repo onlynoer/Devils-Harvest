@@ -560,11 +560,6 @@ public sealed partial class HarvestReview : MonoBehaviour
                     continue;
                 var drop = Object.FindObjectsByType<MeatPickup>().OrderBy(m => Vector3.Distance(eye, m.transform.position)).First();
                 yield return Take(drop, 5);
-                if (trade.Meat == 10)
-                {
-                    Check(GameObject.Find("Destination bearings") != null, "earned meat revealed both bearings");
-                    yield return Pic("earned-bearings");
-                }
 
                 hunts++;
                 Debug.Log("DAY hunt " + hunts + " elapsed=" + (Time.time - since) + "s meat=" + trade.Meat + " at " + p.transform.position);

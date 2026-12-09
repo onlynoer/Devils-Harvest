@@ -37,10 +37,140 @@ MonoBehaviour:
   retaliateChance: 0
   groupAlertRadius: 15
   secrets:
+  - label: Spirit Stag
+    chance: 0.015
+    temperament: 1
+    healthMultiplier: 1.2
+    sizeMultiplier: 1.1
+    speedMultiplier: 1.3
+    meleeDamage: 0
+    defenseBonus: 0
+    coat: {r: 0.6, g: 0.85, b: 1.1, a: 1}
+    coatStrength: 0.8
+    glow: {r: 0.1, g: 0.35, b: 0.55, a: 1}
+    smoothness: -1
+    metallic: -1
+    aura: 3
+    auraColor: {r: 0.6, g: 1.4, b: 2, a: 1}
+    glowLight: 1
+    regeneration: 0
+    blinkChance: 0.45
+    explodesOnDeath: 0
+    bodyItem: {fileID: 11400000, guid: 69eba1a4195288e4e8526dfbe56b932a, type: 2}
+    weapon: {fileID: 0}
+    mountBone: 
+    mountOffset: {x: 0, y: 1, z: 0.3}
+    mountRotation: {x: 0, y: 0, z: 0}
+    mountScale: 1
+    damageMultiplier: 0.5
+    spreadDegrees: 4
+    burstCount: 3
+    shotIntervalMultiplier: 1.5
+    aimTime: 0.5
+    burstCooldown: {x: 1.5, y: 3}
+    minRange: 4
+    maxRange: 20
+    dropWeaponOnDeath: 1
+    lookSources:
+    - {fileID: 2100000, guid: f6730b960ba6c914e9141395fc93249f, type: 2}
+    lookMaterials:
+    - {fileID: 2100000, guid: e54d38d08fcedf84e800692a745f2137, type: 2}
+  - label: Albino Deer
+    chance: 0.04
+    temperament: 0
+    healthMultiplier: 1
+    sizeMultiplier: 1.05
+    speedMultiplier: 1.35
+    meleeDamage: 0
+    defenseBonus: 0
+    coat: {r: 1.25, g: 1.2, b: 1.15, a: 1}
+    coatStrength: 0.9
+    glow: {r: 0, g: 0, b: 0, a: 1}
+    smoothness: -1
+    metallic: -1
+    aura: 0
+    auraColor: {r: 0, g: 0, b: 0, a: 0}
+    glowLight: 0
+    regeneration: 0
+    blinkChance: 0
+    explodesOnDeath: 0
+    bodyItem: {fileID: 11400000, guid: 40493091c3b5e11498cfe319cc62e89d, type: 2}
+    weapon: {fileID: 0}
+    mountBone: 
+    mountOffset: {x: 0, y: 1, z: 0.3}
+    mountRotation: {x: 0, y: 0, z: 0}
+    mountScale: 1
+    damageMultiplier: 0.5
+    spreadDegrees: 4
+    burstCount: 3
+    shotIntervalMultiplier: 1.5
+    aimTime: 0.5
+    burstCooldown: {x: 1.5, y: 3}
+    minRange: 4
+    maxRange: 20
+    dropWeaponOnDeath: 1
+    lookSources:
+    - {fileID: 2100000, guid: f6730b960ba6c914e9141395fc93249f, type: 2}
+    lookMaterials:
+    - {fileID: 2100000, guid: 6696bb7fd8082b64f8d90ca37db5828c, type: 2}
+  - label: Elder Stag
+    chance: 0.04
+    temperament: 2
+    healthMultiplier: 2.5
+    sizeMultiplier: 1.45
+    speedMultiplier: 1
+    meleeDamage: 20
+    defenseBonus: 3
+    coat: {r: 0.55, g: 0.42, b: 0.35, a: 1}
+    coatStrength: 0.45
+    glow: {r: 0, g: 0, b: 0, a: 1}
+    smoothness: -1
+    metallic: -1
+    aura: 0
+    auraColor: {r: 0, g: 0, b: 0, a: 0}
+    glowLight: 0
+    regeneration: 0
+    blinkChance: 0
+    explodesOnDeath: 0
+    bodyItem: {fileID: 11400000, guid: 746869c029e7cb94a969ef0330a18687, type: 2}
+    weapon: {fileID: 0}
+    mountBone: 
+    mountOffset: {x: 0, y: 1, z: 0.3}
+    mountRotation: {x: 0, y: 0, z: 0}
+    mountScale: 1
+    damageMultiplier: 0.5
+    spreadDegrees: 4
+    burstCount: 3
+    shotIntervalMultiplier: 1.5
+    aimTime: 0.5
+    burstCooldown: {x: 1.5, y: 3}
+    minRange: 4
+    maxRange: 20
+    dropWeaponOnDeath: 1
+    lookSources:
+    - {fileID: 2100000, guid: f6730b960ba6c914e9141395fc93249f, type: 2}
+    lookMaterials:
+    - {fileID: 2100000, guid: 08d575013e7eed848b618866a1889e65, type: 2}
   - label: Armed W AK47
     chance: 0.1
     temperament: 0
     healthMultiplier: 1
+    sizeMultiplier: 1
+    speedMultiplier: 1
+    meleeDamage: 0
+    defenseBonus: 0
+    coat: {r: 1, g: 1, b: 1, a: 1}
+    coatStrength: 0
+    glow: {r: 0, g: 0, b: 0, a: 1}
+    smoothness: -1
+    metallic: -1
+    aura: 0
+    auraColor: {r: 1, g: 0.8, b: 0.3, a: 1}
+    glowLight: 0
+    regeneration: 0
+    blinkChance: 0
+    explodesOnDeath: 0
+    bodyItem: {fileID: 0}
     weapon: {fileID: 11400000, guid: a912572e242b8874e8640ddba6c55baf, type: 2}
     mountBone: scull
     mountOffset: {x: -0.04, y: 0, z: 0.2}
@@ -55,6 +185,8 @@ MonoBehaviour:
     minRange: 12
     maxRange: 70
     dropWeaponOnDeath: 0
+    lookSources: []
+    lookMaterials: []
   soundGroup: {fileID: -4977106688278979857, guid: ca4ef1971e20ed643943dd66e7230c21, type: 2}
   call: {fileID: 8300000, guid: 21db2424a5a635b4f959e59662b8bed6, type: 3}
   step: {fileID: 8300000, guid: 1f6bbb3a28de52b4599a9f41387db71e, type: 3}

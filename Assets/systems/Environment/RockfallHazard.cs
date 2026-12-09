@@ -24,7 +24,7 @@ namespace DevilsHarvest
         public Vector2 releaseSpread = new Vector2(3, 3);
         [Range(6, 12)] public float impactRadius = 10;
         public bool aimAtTrail;
-        public bool allowTestKey = true;
+        public bool allowTestKey = false;
 
         private readonly HashSet<Collider> occupants = new HashSet<Collider>();
         private readonly HashSet<RockfallBoulder> active = new HashSet<RockfallBoulder>();
@@ -40,6 +40,7 @@ namespace DevilsHarvest
         private void Awake()
         {
             approach = GetComponent<BoxCollider>();
+            stillInside = Left;
             random = new System.Random(328);
             ClampSettings();
         }
@@ -66,13 +67,22 @@ namespace DevilsHarvest
         }
         private void OnTriggerExit(Collider other) => occupants.Remove(other);
 
+        private Bounds approachBounds;
+        private System.Predicate<Collider> stillInside;
+        private bool Left(Collider collider) => collider == null || !collider.enabled ||
+            !collider.gameObject.activeInHierarchy || !approachBounds.Intersects(collider.bounds);
+
         private void Update()
         {
-            Bounds bounds = approach.bounds;
-            occupants.RemoveWhere(collider => collider == null || !collider.enabled ||
-                !collider.gameObject.activeInHierarchy || !bounds.Intersects(collider.bounds));
+            if (occupants.Count > 0)
+            {
+                approachBounds = approach.bounds;
+                occupants.RemoveWhere(stillInside);
+            }
+#if UNITY_EDITOR
             if (allowTestKey && Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame)
                 TryTrigger();
+#endif
         }
 
         [ContextMenu("Test Rockfall (Play Mode, stand in approach zone)")]

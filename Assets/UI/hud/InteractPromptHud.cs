@@ -21,11 +21,21 @@ public sealed class InteractPromptHud : MonoBehaviour
     private string lastAction;
     private string binding;
     private bool lastNearby;
-    private RectTransform holdBar, filled;
+    [Header("Built (Bake in the editor; made at runtime if empty)")]
+    [SerializeField] private RectTransform holdBar, filled;
+
+    /// <summary>Editor bake: makes the hold bar now (hidden) so the scene carries it.</summary>
+    public void BakeInEditor()
+    {
+        if (holdBar != null) DestroyImmediate(holdBar.gameObject);
+        holdBar = filled = null;
+        SetHoldBar(true, 0f);
+        holdBar.gameObject.SetActive(false);
+    }
 
     private void SetHoldBar(bool visible,float progress)
     {
-        if (visible && holdBar == null)
+        if (visible && (holdBar == null || filled == null))
         {
             holdBar = (RectTransform)new GameObject("Offering hold", typeof(RectTransform)).transform;
             holdBar.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout = true;
@@ -92,9 +102,31 @@ public sealed class InteractPromptHud : MonoBehaviour
         return true;
     }
 
+    private DynamiteThrower thrower;
+    private bool showingDynamite;
+
+    /// <summary>Holding dynamite with nothing to pick up in view: "Hold [E] to light & throw", with the hold bar.</summary>
+    private bool ShowDynamitePrompt()
+    {
+        if (weaponSystem == null || !weaponSystem.isActiveAndEnabled) return false;
+        if (thrower == null) thrower = weaponSystem.GetComponent<DynamiteThrower>();
+        bool show = thrower != null && (thrower.IsLighting || thrower.CanLightNow);
+        if (!show) { showingDynamite = false; return false; }
+        if (panel != null && !panel.activeSelf) panel.SetActive(true);
+        SetHoldBar(thrower.IsLighting, thrower.Progress);
+        if (!showingDynamite && label != null)
+        {
+            label.text = $"Hold [{binding}] to light & throw";
+            label.color = availableColor;
+        }
+        showingDynamite = true;
+        lastAction = null;
+        return true;
+    }
+
     private void LateUpdate()
     {
-        if (ShowDrinkPrompt()) return;
+        if (ShowDrinkPrompt() || ShowDynamitePrompt()) return;
         IInteractable target = weaponSystem != null && weaponSystem.isActiveAndEnabled ? weaponSystem.CurrentInteractable : null;
         bool hint = target == null;
         if (hint && weaponSystem != null && weaponSystem.isActiveAndEnabled) target = weaponSystem.NearbyInteraction;
@@ -102,8 +134,8 @@ public sealed class InteractPromptHud : MonoBehaviour
             target = null;
         string action = target?.GetPrompt(weaponSystem);
 
-        var altar = !hint ? target as AltarOffering : null;
-        SetHoldBar(altar != null && altar.CanInteract(weaponSystem),altar != null ? altar.Progress : 0);
+        var held = !hint ? target as IHoldInteractable : null;
+        SetHoldBar(held != null && held.CanInteract(weaponSystem), held != null ? held.Progress : 0);
         bool show = !string.IsNullOrEmpty(action);
         if (panel != null && panel.activeSelf != show) panel.SetActive(show);
         if (!show || label == null)
@@ -124,10 +156,10 @@ public sealed class InteractPromptHud : MonoBehaviour
                 target is WeaponPickup pickup && pickup.Definition != null ? pickup.Definition.DisplayName :
                 target is PowerupPickup potion && potion.Item != null ? potion.Item.DisplayName :
                 target is PowerupPickup boost && boost.Powerup != null ? boost.Powerup.DisplayName :
-                target is AltarOffering ? "Offering altar" : target is DevilDealer ? "Devil Dealer" : "Ammo";
+                target is AltarOffering ? "Offering altar" : target is CampBed ? "Bed" : target is DevilDealer ? "Devil Dealer" : target is AmmoPickup ? "Ammo crate" : "Item";
             label.text = description + " nearby  /  Look toward it";
         }
-        else if (altar != null && canInteract) label.text = $"Hold [{binding}] to {action}";
+        else if (held != null && canInteract) label.text = $"Hold [{binding}] to {action}";
         else label.text = canInteract ? "[" + binding + "]  " + action : action;
         label.color = canInteract ? availableColor : blockedColor;
     }

@@ -18,6 +18,24 @@ public sealed class CreatureBodyItem : InventoryItemData
     [Tooltip("Coins the Devil Dealer pays for this body.")]
     [Min(0)] public int coins = 6;
 
+    [Header("Secret variant (leave empty for a normal body)")]
+    [Tooltip("The species whose secret this body comes from.")]
+    public CreatureData variantOf;
+    [Tooltip("The secret's Label in that species' Secrets list. Dropped bodies, the held copy and the icon get its looks.")]
+    public string variantLabel;
+
+    /// <summary>The secret variant this body belongs to, or null.</summary>
+    public CreatureSecret Variant
+    {
+        get
+        {
+            if (variantOf == null || string.IsNullOrEmpty(variantLabel) || variantOf.secrets == null) return null;
+            foreach (var secret in variantOf.secrets)
+                if (secret != null && secret.label == variantLabel) return secret;
+            return null;
+        }
+    }
+
     [Header("Held (when selected in the hotbar)")]
     [Tooltip("Offset from the player's Hand (m). Updates live in Play Mode.")]
     public Vector3 heldPosition = new Vector3(-.15f, -.55f, .95f);
@@ -27,6 +45,8 @@ public sealed class CreatureBodyItem : InventoryItemData
     [Min(.01f)] public float heldScale = .45f;
 
     public override GameObject ModelPrefab => bodyPrefab != null ? bodyPrefab : base.ModelPrefab;
+
+    public override void PrepareIconModel(GameObject model) => CreatureVariantLook.Apply(model, Variant, scale: false);
 
     /// <summary>Spawns this body as a ragdoll at the given spot (e.g. when the player drops it).</summary>
     public Creature SpawnBody(Vector3 position, Quaternion rotation, Vector3 throwVelocity)
@@ -40,6 +60,13 @@ public sealed class CreatureBodyItem : InventoryItemData
 
         var creature = spawned.GetComponent<Creature>();
         if (creature == null) { Debug.LogWarning(name + ": body prefab has no Creature.", this); return null; }
+        creature.bodyItem = this; // picking it up again gives this body back (a variant's, not the species')
+        CreatureSecret variant = Variant;
+        if (variant != null)
+        {
+            CreatureVariantLook.Apply(spawned, variant, scale: true);
+            if (variant.aura != CreatureAura.None) CreatureVariantAbilities.BuildAura(spawned.transform, variant);
+        }
         creature.BecomeBody(throwVelocity, poseFirst: true);
         return creature;
     }

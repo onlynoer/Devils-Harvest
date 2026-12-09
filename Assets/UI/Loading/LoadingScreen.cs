@@ -34,9 +34,13 @@ public sealed class LoadingScreen : MonoBehaviour
         "Carry what you kill to the altar. The devil only takes meat.",
     };
 
-    CanvasGroup group;
-    Image bar;
-    TMP_Text percent, tip;
+    /// <summary>Resources path of the baked prefab (Tools ▸ Devils Harvest ▸ Bake Runtime Content).</summary>
+    public const string PrefabPath = "UI Screens/Loading Screen";
+
+    [SerializeField] CanvasGroup group;
+    [SerializeField] Image bar, art;
+    [SerializeField] AspectRatioFitter artFit;
+    [SerializeField] TMP_Text percent, tip, title;
     float shown;
     int tipIndex;
     float nextTip = TipSeconds;
@@ -46,15 +50,17 @@ public sealed class LoadingScreen : MonoBehaviour
     {
         if (Busy || string.IsNullOrEmpty(sceneName)) return;
         Busy = true;
-        var go = new GameObject("Loading Screen");
-        DontDestroyOnLoad(go);
-        var screen = go.AddComponent<LoadingScreen>();
+        var prefab = Resources.Load<LoadingScreen>(PrefabPath);
+        LoadingScreen screen = prefab != null ? Instantiate(prefab) : new GameObject("Loading Screen").AddComponent<LoadingScreen>();
+        screen.name = "Loading Screen";
+        DontDestroyOnLoad(screen.gameObject);
         screen.StartCoroutine(screen.Run(sceneName));
     }
 
     IEnumerator Run(string sceneName)
     {
-        Build(sceneName);
+        if (group == null) Build();
+        Show(sceneName);
         tipIndex = Random.Range(0, Tips.Length);
         tip.text = Tips[tipIndex];
 
@@ -117,7 +123,27 @@ public sealed class LoadingScreen : MonoBehaviour
 
     // ------------------------------------------------------------------ UI
 
-    void Build(string sceneName)
+    /// <summary>The scene's title and picture.</summary>
+    void Show(string sceneName)
+    {
+        group.alpha = 0f;
+        title.text = Title(sceneName);
+        var picture = Resources.Load<Sprite>("Loading/" + sceneName);
+        art.gameObject.SetActive(picture != null);
+        if (picture == null) return;
+        art.sprite = picture;
+        artFit.aspectRatio = (float)picture.texture.width / picture.texture.height;
+    }
+
+    /// <summary>Builds the screen on a new object. The editor bake saves this as the prefab.</summary>
+    public static LoadingScreen BuildForBake()
+    {
+        var screen = new GameObject("Loading Screen").AddComponent<LoadingScreen>();
+        screen.Build();
+        return screen;
+    }
+
+    void Build()
     {
         var canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -135,24 +161,19 @@ public sealed class LoadingScreen : MonoBehaviour
 
         Box("Black", transform, Vector2.zero, Vector2.one, Color.black);
 
-        var art = Resources.Load<Sprite>("Loading/" + sceneName);
-        if (art != null)
-        {
-            var img = Box("Art", transform, Vector2.zero, Vector2.one, Color.white);
-            img.sprite = art;
-            var fit = img.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            fit.aspectRatio = (float)art.texture.width / art.texture.height;
-            img.gameObject.AddComponent<LoadingArtDrift>();
-        }
+        art = Box("Art", transform, Vector2.zero, Vector2.one, Color.white);
+        artFit = art.gameObject.AddComponent<AspectRatioFitter>();
+        artFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        art.gameObject.AddComponent<LoadingArtDrift>();
+        art.gameObject.SetActive(false);
 
         // darken toward the bottom so the text reads
         var shade = Box("Shade", transform, Vector2.zero, new Vector2(1f, .55f), Color.white);
-        shade.sprite = VerticalFade();
+        shade.sprite = Resources.Load<Sprite>("UI Screens/Loading Shade");
+        if (shade.sprite == null) shade.sprite = VerticalFade();
         shade.color = new Color(0f, 0f, 0f, .92f);
 
-        var title = Label("Title", display, 92f, Color.white, new Vector2(120f, 230f), new Vector2(1400f, 120f));
-        title.text = Title(sceneName);
+        title = Label("Title", display, 92f, Color.white, new Vector2(120f, 230f), new Vector2(1400f, 120f));
         title.enableVertexGradient = true;
         title.colorGradient = new VertexGradient(new Color(1f, .62f, .3f), new Color(1f, .62f, .3f), new Color(.7f, .1f, .05f), new Color(.7f, .1f, .05f));
 
@@ -162,7 +183,8 @@ public sealed class LoadingScreen : MonoBehaviour
         var track = Box("Bar Track", transform, Vector2.zero, Vector2.zero, new Color(1f, 1f, 1f, .12f));
         Place(track.rectTransform, new Vector2(124f, 110f), new Vector2(1000f, 6f));
         bar = Box("Bar", track.transform, Vector2.zero, Vector2.one, Ember);
-        bar.sprite = Solid();
+        bar.sprite = Resources.Load<Sprite>("UI Screens/Solid");
+        if (bar.sprite == null) bar.sprite = Solid();
         bar.type = Image.Type.Filled;
         bar.fillMethod = Image.FillMethod.Horizontal;
         bar.fillAmount = 0f;

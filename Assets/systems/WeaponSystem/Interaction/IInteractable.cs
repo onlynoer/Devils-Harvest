@@ -16,3 +16,13 @@ public interface IInteractable
 
     void Interact(WeaponSystem user);
 }
+
+/// <summary>
+/// An interactable used by holding Interact (the altar, the bed). Interact() starts the hold; the component
+/// tracks it and finishes the action itself. The prompt shows "Hold [E] to ..." with a bar filled by Progress.
+/// </summary>
+public interface IHoldInteractable : IInteractable
+{
+    /// <summary>0-1 while being held.</summary>
+    float Progress { get; }
+}

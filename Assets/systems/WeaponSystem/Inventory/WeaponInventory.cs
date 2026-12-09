@@ -53,7 +53,23 @@ public sealed class WeaponInventory : MonoBehaviour
     public WeaponInstance Selected => GetSlot(selectedIndex);
     public IReadOnlyList<WeaponInstance> Slots => slots;
 
-    private void Awake() => EnsureSlots();
+    /// <summary>The slot count before any temporary overflow (what the dealer's upgrade raises).</summary>
+    public int BaseCapacity => Mathf.Clamp(capacity, 0, MaxCapacity);
+
+    private void Awake()
+    {
+        // Hotbar slots bought from the dealer, in every scene (the hotbar also travels to the Boss Arena).
+        int bought = SaveGameService.ActiveSave?.progress?.hotbarSlots ?? 0;
+        if (bought > capacity) capacity = Mathf.Min(bought, MaxCapacity);
+        EnsureSlots();
+    }
+
+    /// <summary>Changes the number of slots (clamped to 0-9). Lowering it never hides items (see Capacity).</summary>
+    public void SetCapacity(int value)
+    {
+        capacity = Mathf.Clamp(value, 0, MaxCapacity);
+        EnsureSlots();
+    }
 
     private void OnValidate()
     {

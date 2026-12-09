@@ -34,7 +34,6 @@ public sealed class ScenePortal : MonoBehaviour
 
     private float baseGlow;
     private float fade = -1f;
-    private Texture2D fadeTexture;
 
     private void Awake()
     {
@@ -71,6 +70,9 @@ public sealed class ScenePortal : MonoBehaviour
     private IEnumerator Travel(Player player)
     {
         fade = 0f;
+        // OnGUI lives on its own component, added only for the trip: an OnGUI method on the portal itself ran the
+        // IMGUI pass every frame of play even with nothing to draw
+        gameObject.AddComponent<PortalFade>().Bind(this);
         float start = Time.unscaledTime;
         while (fadeTime > 0f && Time.unscaledTime - start < fadeTime)
         {
@@ -81,18 +83,19 @@ public sealed class ScenePortal : MonoBehaviour
         SceneTravel.Go(scene, arrivalPoint, player.GetComponent<WeaponSystem>());
     }
 
-    private void OnGUI()
+    /// <summary>The screen fade while the portal takes the player away.</summary>
+    private sealed class PortalFade : MonoBehaviour
     {
-        if (fade < 0f) return;
-        if (fadeTexture == null) { fadeTexture = new Texture2D(1, 1); fadeTexture.SetPixel(0, 0, Color.white); fadeTexture.Apply(); }
-        GUI.depth = -1000;
-        GUI.color = new Color(fadeColor.r, fadeColor.g, fadeColor.b, Mathf.Clamp01(fade));
-        GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), fadeTexture);
-        GUI.color = Color.white;
-    }
+        private ScenePortal portal;
+        public void Bind(ScenePortal owner) => portal = owner;
 
-    private void OnDestroy()
-    {
-        if (fadeTexture != null) Destroy(fadeTexture);
+        private void OnGUI()
+        {
+            if (portal == null || portal.fade < 0f) return;
+            GUI.depth = -1000;
+            GUI.color = new Color(portal.fadeColor.r, portal.fadeColor.g, portal.fadeColor.b, Mathf.Clamp01(portal.fade));
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
     }
 }

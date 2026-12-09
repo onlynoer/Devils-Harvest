@@ -36,7 +36,7 @@ public sealed class CreatureMeleeAttack : ICreatureAttack
     }
 
     public float MinRange => 0f;
-    public float MaxRange => Mathf.Max(data.attackRange, .3f);
+    public float MaxRange => Mathf.Max(data.attackRange * creature.SizeMultiplier, .3f);
     public bool IsReady => !running && Time.time >= readyAt;
     public bool IsRunning => running;
     public bool Lunging => running && !hasHit;
@@ -63,7 +63,7 @@ public sealed class CreatureMeleeAttack : ICreatureAttack
                 IDamageable victim = target.GetComponentInParent<IDamageable>();
                 Vector3 direction = Vector3.ProjectOnPlane(target.position - brain.transform.position, Vector3.up).normalized;
                 if (victim != null && victim.IsAlive)
-                    victim.ApplyDamage(new DamageInfo(data.damage, direction, brain.gameObject));
+                    victim.ApplyDamage(new DamageInfo(creature.MeleeDamage, direction, brain.gameObject));
             }
         }
 

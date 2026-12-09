@@ -24,7 +24,12 @@ public class Creature : MonoBehaviour, IDamageable
     /// <summary>True once this creature is a ragdoll body (killed, or dropped from the hotbar).</summary>
     public bool IsBody { get; private set; }
     /// <summary>What the player carries after picking this body up.</summary>
-    public CreatureBodyItem BodyItem => bodyItem != null ? bodyItem : creatureData != null ? creatureData.bodyItem : null;
+    public CreatureBodyItem BodyItem =>
+        ActiveSecret?.bodyItem != null ? ActiveSecret.bodyItem : bodyItem != null ? bodyItem : creatureData != null ? creatureData.bodyItem : null;
+    /// <summary>The variant's size (1 = normal).</summary>
+    public float SizeMultiplier => ActiveSecret != null ? ActiveSecret.sizeMultiplier : 1f;
+    /// <summary>Bite/kick damage: the variant's when it sets one, otherwise the species'.</summary>
+    public float MeleeDamage => ActiveSecret != null && ActiveSecret.meleeDamage > 0f ? ActiveSecret.meleeDamage : creatureData != null ? creatureData.damage : 0f;
     /// <summary>Species temperament, or the secret's when one is active.</summary>
     public CreatureTemperament Temperament =>
         ActiveSecret != null ? ActiveSecret.temperament : creatureData != null ? creatureData.temperament : CreatureTemperament.Passive;
@@ -57,7 +62,7 @@ public class Creature : MonoBehaviour, IDamageable
         if (SpawningBody)
         {
             MaxHealth = creatureData.maxHealth;
-            return; // a dropped body: no secret roll, no health; BecomeBody follows right away
+            return; // a dropped body: no secret roll, no health; BecomeBody follows right away (its body item applies any variant look)
         }
 
         RollSecret();
@@ -83,13 +88,13 @@ public class Creature : MonoBehaviour, IDamageable
             if (candidate is SkinnedMeshRenderer || candidate is MeshRenderer) bodies.Add(candidate);
         renderers = bodies.ToArray();
 
-        Debug.Log(
-            creatureData.creatureName +
-            (ActiveSecret != null ? " [" + ActiveSecret.label + "]" : "") +
-            " spawned with " +
-            currentHealth +
-            " health."
-        );
+        if (ActiveSecret != null && !Mathf.Approximately(ActiveSecret.speedMultiplier, 1f))
+        {
+            if (TryGetComponent(out ithappy.Animals_FREE.CreatureMover mover)) mover.SetSpeedMultiplier(ActiveSecret.speedMultiplier);
+            // legs keep pace with the ground: a big animal strides slower, a fast one quicker
+            if (TryGetComponent(out Animator animator)) animator.speed = Mathf.Clamp(ActiveSecret.speedMultiplier / Mathf.Sqrt(SizeMultiplier), .5f, 2f);
+        }
+
     }
 
     private void RollSecret()
@@ -103,8 +108,21 @@ public class Creature : MonoBehaviour, IDamageable
             foreach (CreatureSecret secret in secrets)
                 if (secret != null && UnityEngine.Random.value < secret.chance) { ActiveSecret = secret; break; }
 
-        if (ActiveSecret != null && ActiveSecret.weapon != null)
+        if (ActiveSecret == null) return;
+        // looks first, so a carried gun keeps its own
+        CreatureVariantLook.Apply(gameObject, ActiveSecret, scale: true);
+        if (ActiveSecret.aura != CreatureAura.None || ActiveSecret.glowLight || ActiveSecret.regeneration > 0f ||
+            ActiveSecret.blinkChance > 0f || ActiveSecret.explodesOnDeath || ActiveSecret.bodyItem != null)
+            gameObject.AddComponent<CreatureVariantAbilities>().Setup(this, ActiveSecret);
+        if (ActiveSecret.weapon != null)
             gameObject.AddComponent<ArmedCreature>().Setup(ActiveSecret);
+    }
+
+    /// <summary>Restores health (never past the maximum). Does nothing to a dead creature.</summary>
+    public void Heal(float amount)
+    {
+        if (!IsAlive || amount <= 0f) return;
+        currentHealth = Mathf.Min(MaxHealth, currentHealth + amount);
     }
 
     public void ApplyDamage(in DamageInfo info) => TakeDamage(info.Amount, info.Direction, info.Source);
@@ -118,7 +136,7 @@ public class Creature : MonoBehaviour, IDamageable
             return;
 
         float actualDamage = Mathf.Max(
-            damage - creatureData.defense,
+            damage - creatureData.defense - (ActiveSecret != null ? ActiveSecret.defenseBonus : 0f),
             0f
         );
 
@@ -127,15 +145,6 @@ public class Creature : MonoBehaviour, IDamageable
         lastHitDirection = damageDirection;
         lastHitAmount = damage;
 
-        Debug.Log(
-            creatureData.creatureName +
-            " took " +
-            actualDamage +
-            " damage. Health: " +
-            currentHealth +
-            "/" +
-            MaxHealth
-        );
 
         if (renderers != null)
         {
@@ -184,7 +193,6 @@ public class Creature : MonoBehaviour, IDamageable
 
     void Die()
     {
-        Debug.Log(creatureData.creatureName + " died!");
 
         Died?.Invoke(this);
         if (Sounds != null) Sounds.Die();

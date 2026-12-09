@@ -62,13 +62,6 @@ public class Player : MonoBehaviour, IDamageable
 
         currentHealth = playerData.maxHealth;
 
-        Debug.Log(
-            "Player spawned with " +
-            currentHealth +
-            "/" +
-            playerData.maxHealth +
-            " health."
-        );
     }
 
     public void TakeDamage(float damage, Vector3 direction, GameObject source)
@@ -86,14 +79,6 @@ public class Player : MonoBehaviour, IDamageable
         currentHealth = Mathf.Max(currentHealth - actualDamage, 0f);
         if (actualDamage > 0f) LastHurtTime = Time.time;
 
-        Debug.Log(
-            "Player took " +
-            actualDamage +
-            " damage. Health: " +
-            currentHealth +
-            "/" +
-            playerData.maxHealth
-        );
 
         if (actualDamage > 0f) Damaged?.Invoke(new DamageInfo(actualDamage, direction, source));
 
@@ -173,19 +158,35 @@ public class Player : MonoBehaviour, IDamageable
         }
     }
 
-    private void OnGUI()
+    /// <summary>
+    /// The "Recovering" screen while dead. Its own component, enabled only while dead: an OnGUI on the player ran
+    /// the IMGUI pass (and its allocations) every frame of play.
+    /// </summary>
+    private sealed class DeathVeil : MonoBehaviour
     {
-        if (!isDead) return;
-        float fade = Mathf.SmoothStep(0f, .95f, (Time.time - deathTime) / .9f);
-        var previous = GUI.color;
-        GUI.depth = -50;
-        GUI.color = new Color(.12f, .018f, .025f, fade);
-        GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-        GUI.color = new Color(1f, .93f, .84f, fade);
-        var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.Max(18, Screen.height / 25) };
-        GUI.Label(new Rect(0f, Screen.height * .42f, Screen.width, Screen.height * .15f), "Recovering", style);
-        GUI.color = previous;
+        public Player player;
+        private GUIStyle style;
+        private int styledHeight;
+
+        private void OnGUI()
+        {
+            if (player == null || !player.isDead) { enabled = false; return; }
+            float fade = Mathf.SmoothStep(0f, .95f, (Time.time - player.deathTime) / .9f);
+            var previous = GUI.color;
+            GUI.depth = -50;
+            GUI.color = new Color(.12f, .018f, .025f, fade);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = new Color(1f, .93f, .84f, fade);
+            if (style == null || styledHeight != Screen.height)
+            {
+                styledHeight = Screen.height;
+                style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.Max(18, Screen.height / 25) };
+            }
+            GUI.Label(new Rect(0f, Screen.height * .42f, Screen.width, Screen.height * .15f), "Recovering", style);
+            GUI.color = previous;
+        }
     }
+    private DeathVeil veil;
 
     void Die()
     {
@@ -197,6 +198,8 @@ public class Player : MonoBehaviour, IDamageable
         if (TryGetComponent(out HarvestTrade trade) && trade.IsOpen) trade.CloseForRespawn();
         isDead = true;
         deathTime = Time.time;
+        if (veil == null) { veil = gameObject.AddComponent<DeathVeil>(); veil.player = this; }
+        veil.enabled = true;
         if (TryGetComponent(out PlayerPowerups powerups)) powerups.ClearAll();
         if (TryGetComponent(out WeaponSystem weapons))
         {
@@ -221,6 +224,5 @@ public class Player : MonoBehaviour, IDamageable
             controller.enabled = false;
         }
 
-        Debug.Log("Player died!");
     }
 }

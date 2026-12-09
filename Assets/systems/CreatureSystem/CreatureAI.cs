@@ -126,7 +126,7 @@ public class CreatureAI : MonoBehaviour
 
         // Creature.Awake has already rolled secrets, so an ArmedCreature (if any) exists by now.
         attack = GetComponent<ICreatureAttack>();
-        if (attack == null && data != null && data.damage > 0f) attack = new CreatureMeleeAttack(this, creature);
+        if (attack == null && data != null && creature.MeleeDamage > 0f) attack = new CreatureMeleeAttack(this, creature);
 
         perceptionTimer = Random.Range(0f, .2f); // spread perception work across frames
         StartIdle();

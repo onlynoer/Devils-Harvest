@@ -16,6 +16,7 @@ public sealed class SaveProgress
     public int meatOffered;
     /// <summary>The Devil Dealer's currency: earned by selling bodies to him, spent on his guns.</summary>
     public int coins;
+    public int hotbarSlots; // slots bought from the dealer raise this; 0 = the player's starting count
     public float firstDayElapsed;
     public int firstQuotaResult; // 0 a day in progress, 1 today's quota met, 3 all 50 days survived (2: old "expired", read as 0)
     public string equippedDealerId;

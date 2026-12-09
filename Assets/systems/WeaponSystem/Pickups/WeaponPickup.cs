@@ -127,6 +127,7 @@ public class WeaponPickup : MonoBehaviour, IInteractable
     public void Interact(WeaponSystem user)
     {
         if (!CanInteract(user) || !user.Inventory.TryAdd(Definition, loadedAmmo, reserveAmmo, OriginId)) return;
+        if (TryGetComponent(out DynamiteCharge charge)) charge.MarkTaken();
         gameObject.SetActive(false);
     }
 }

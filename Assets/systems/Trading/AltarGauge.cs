@@ -14,10 +14,11 @@ public sealed class AltarGauge : MonoBehaviour
     public float width = 2.4f;
 
     private QuotaDays day;
-    private Transform board;
-    private RectTransform fill;
-    private Image fillImage, frame;
-    private TMP_Text count, caption;
+    [Header("Built (Bake in the editor; made at runtime if empty)")]
+    [SerializeField] private Transform board;
+    [SerializeField] private RectTransform fill;
+    [SerializeField] private Image fillImage, frame;
+    [SerializeField] private TMP_Text count, caption;
     private Camera view;
     private float shown = -1f;
     private int lastOffered = -1, lastQuota = -1, lastDay = -1;
@@ -26,6 +27,18 @@ public sealed class AltarGauge : MonoBehaviour
     private const float Pixels = 100f; // canvas units per metre
 
     private void Start()
+    {
+        if (board == null) Build();
+    }
+
+    /// <summary>Editor bake: builds the gauge now so the scene carries it.</summary>
+    public void BakeInEditor()
+    {
+        if (board != null) DestroyImmediate(board.gameObject);
+        Build();
+    }
+
+    private void Build()
     {
         Vector3 top = transform.position;
         var solid = GetComponentInChildren<Collider>();

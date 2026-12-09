@@ -18,6 +18,5 @@ public sealed class WaterDeathZone : MonoBehaviour
         }
 
         player.KillAndRecover();
-        Debug.Log("Player drowned.", player);
     }
 }

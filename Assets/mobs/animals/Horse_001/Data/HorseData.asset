@@ -36,7 +36,81 @@ MonoBehaviour:
   fleeHealthFraction: 0.3
   retaliateChance: 0.25
   groupAlertRadius: 22
-  secrets: []
+  secrets:
+  - label: Nightmare
+    chance: 0.025
+    temperament: 3
+    healthMultiplier: 1.8
+    sizeMultiplier: 1.2
+    speedMultiplier: 1.4
+    meleeDamage: 30
+    defenseBonus: 0
+    coat: {r: 0.15, g: 0.12, b: 0.17, a: 1}
+    coatStrength: 0.9
+    glow: {r: 0.5, g: 0.04, b: 0.02, a: 1}
+    smoothness: -1
+    metallic: -1
+    aura: 2
+    auraColor: {r: 2, g: 0.3, b: 0.1, a: 1}
+    glowLight: 1
+    regeneration: 0
+    blinkChance: 0
+    explodesOnDeath: 0
+    bodyItem: {fileID: 11400000, guid: 4dedab6ca38a71242949e81eb852a3cb, type: 2}
+    weapon: {fileID: 0}
+    mountBone: 
+    mountOffset: {x: 0, y: 1, z: 0.3}
+    mountRotation: {x: 0, y: 0, z: 0}
+    mountScale: 1
+    damageMultiplier: 0.5
+    spreadDegrees: 4
+    burstCount: 3
+    shotIntervalMultiplier: 1.5
+    aimTime: 0.5
+    burstCooldown: {x: 1.5, y: 3}
+    minRange: 4
+    maxRange: 20
+    dropWeaponOnDeath: 1
+    lookSources:
+    - {fileID: 2100000, guid: f6730b960ba6c914e9141395fc93249f, type: 2}
+    lookMaterials:
+    - {fileID: 2100000, guid: 56f80a21c7ffddb49a1a6ece29d4dd2c, type: 2}
+  - label: Pony
+    chance: 0.06
+    temperament: 1
+    healthMultiplier: 0.5
+    sizeMultiplier: 0.55
+    speedMultiplier: 0.85
+    meleeDamage: 0
+    defenseBonus: 0
+    coat: {r: 1, g: 1, b: 1, a: 1}
+    coatStrength: 0
+    glow: {r: 0, g: 0, b: 0, a: 1}
+    smoothness: -1
+    metallic: -1
+    aura: 0
+    auraColor: {r: 0, g: 0, b: 0, a: 0}
+    glowLight: 0
+    regeneration: 0
+    blinkChance: 0
+    explodesOnDeath: 0
+    bodyItem: {fileID: 11400000, guid: 674a717135d43d74eb5f5ea6a173fc11, type: 2}
+    weapon: {fileID: 0}
+    mountBone: 
+    mountOffset: {x: 0, y: 1, z: 0.3}
+    mountRotation: {x: 0, y: 0, z: 0}
+    mountScale: 1
+    damageMultiplier: 0.5
+    spreadDegrees: 4
+    burstCount: 3
+    shotIntervalMultiplier: 1.5
+    aimTime: 0.5
+    burstCooldown: {x: 1.5, y: 3}
+    minRange: 4
+    maxRange: 20
+    dropWeaponOnDeath: 1
+    lookSources: []
+    lookMaterials: []
   soundGroup: {fileID: -4977106688278979857, guid: ca4ef1971e20ed643943dd66e7230c21, type: 2}
   call: {fileID: 8300000, guid: e58d4f0a3cb38d74d894a2214fdf9a75, type: 3}
   step: {fileID: 8300000, guid: a495ba0ad6262a9479e4614366e3feee, type: 3}

@@ -34,6 +34,33 @@ public sealed class HarvestTrade : MonoBehaviour
         if (quota != null) quota.Bind(progress);
         if (progress.dealerWeapons == null) progress.dealerWeapons = new List<DealerWeaponSave>();
         if (progress.carriedBodies == null) progress.carriedBodies = new List<CarriedBodySave>();
+        // without a loaded save (editor play) the inventory couldn't read this itself
+        if (progress.hotbarSlots > weapons.Inventory.BaseCapacity) weapons.Inventory.SetCapacity(progress.hotbarSlots);
+    }
+
+    /// <summary>Hotbar slots everyone starts with; the dealer sells the rest, up to 9.</summary>
+    public const int StartingSlots = 5;
+
+    /// <summary>Price of the next hotbar slot from this offer, or -1 when the hotbar is already at 9.</summary>
+    public int NextSlotPrice(DevilDealer.Offer offer)
+    {
+        int slots = weapons.Inventory.BaseCapacity;
+        if (slots >= WeaponInventory.MaxCapacity) return -1;
+        int bought = Mathf.Max(0, slots - StartingSlots);
+        // each extra slot costs more: 1x, 1.75x, 2.5x, 3.25x, rounded to 5
+        return Mathf.Max(5, Mathf.RoundToInt(offer.price * (1f + bought * .75f) / 5f) * 5);
+    }
+
+    private void BuySlot(DevilDealer.Offer offer)
+    {
+        int price = NextSlotPrice(offer);
+        if (price < 0 || Coins < price) return;
+        int slots = weapons.Inventory.BaseCapacity + 1;
+        weapons.Inventory.SetCapacity(slots);
+        progress.hotbarSlots = slots;
+        progress.coins -= price;
+        SaveGameService.SaveActive();
+        shop.Refresh();
     }
 
     private void Start()
@@ -58,7 +85,7 @@ public sealed class HarvestTrade : MonoBehaviour
         }
         foreach (var offer in dealer.stock)
         {
-            var saved = Owned(offer);
+            var saved = offer.IsSupply ? null : Owned(offer);
             if (saved != null) RestoreWeapon(saved, offer.weapon);
         }
         RestoreBodies();
@@ -87,7 +114,7 @@ public sealed class HarvestTrade : MonoBehaviour
         }
         foreach (var offer in dealer.stock)
         {
-            var saved = Owned(offer);
+            var saved = offer.IsSupply ? null : Owned(offer);
             if (saved == null || SlotWithOrigin(saved.id) >= 0) continue;
             if (saved.dropped) RestoreWeapon(saved, offer.weapon);
             else { saved.dropped = true; saved.hasMagazine = false; } // lost: reclaimable at the counter
@@ -130,7 +157,8 @@ public sealed class HarvestTrade : MonoBehaviour
     {
         Restore(progress.carriedBodies, CreatureBodyItem.ResourcesFolder, Resources.LoadAll<CreatureBodyItem>(CreatureBodyItem.ResourcesFolder));
         if (progress.carriedConsumables == null) progress.carriedConsumables = new List<CarriedBodySave>();
-        Restore(progress.carriedConsumables, ConsumableItem.ResourcesFolder, Resources.LoadAll<ConsumableItem>(ConsumableItem.ResourcesFolder));
+        // potions and ammo crates
+        Restore(progress.carriedConsumables, ConsumableItem.ResourcesFolder, Resources.LoadAll<InventoryItemData>(ConsumableItem.ResourcesFolder));
     }
 
     /// <summary>Puts saved hotbar items (bodies, potions) back in their slots, finding them by asset name.</summary>
@@ -155,8 +183,8 @@ public sealed class HarvestTrade : MonoBehaviour
             var definition = weapons.Inventory.GetSlot(i)?.ItemDefinition;
             if (definition is CreatureBodyItem body)
                 progress.carriedBodies.Add(new CarriedBodySave { item = body.name, slot = i });
-            else if (definition is ConsumableItem potion)
-                progress.carriedConsumables.Add(new CarriedBodySave { item = potion.name, slot = i });
+            else if (definition is ConsumableItem || definition is AmmoCrateItem || definition is DynamiteItem)
+                progress.carriedConsumables.Add(new CarriedBodySave { item = definition.name, slot = i });
         }
         progress.equippedDealerId = weapons.Inventory.Selected?.OriginId;
         for (int i = 0; i < weapons.Inventory.Capacity; i++)
@@ -246,7 +274,6 @@ public sealed class HarvestTrade : MonoBehaviour
         progress.meat += gained;
         progress.harvestedItems += gained;
         SaveGameService.SaveActive();
-        Debug.Log("Delivered " + bodies + " bod" + (bodies == 1 ? "y" : "ies") + " for " + gained + " meat");
         return gained;
     }
 
@@ -337,6 +364,26 @@ public sealed class HarvestTrade : MonoBehaviour
         resumeInput = true;
     }
 
+    /// <summary>A supply (ammo crate) costs its price every time and goes in a free hotbar slot.</summary>
+    private void BuySupply(DevilDealer.Offer offer)
+    {
+        if (offer.price < 1 || Coins < offer.price || !weapons.Inventory.HasFreeSlot) return;
+        if (!weapons.Inventory.TryAdd(offer.supply, -1, -1, null, -1)) return;
+        progress.coins -= offer.price;
+        CaptureInventory(progress);
+        SaveGameService.SaveActive();
+        shop.Refresh();
+    }
+
+    /// <summary>How many of this supply the hotbar holds.</summary>
+    public int Carried(InventoryItemData item)
+    {
+        int count = 0;
+        for (int i = 0; i < weapons.Inventory.Capacity; i++)
+            if (weapons.Inventory.GetSlot(i)?.ItemDefinition == item) count++;
+        return count;
+    }
+
     private static WeaponPickup FindDropped(string id)
     {
         foreach (var pickup in FindObjectsByType<WeaponPickup>())
@@ -348,6 +395,16 @@ public sealed class HarvestTrade : MonoBehaviour
     {
         if (!IsOpen || player.IsDead || index < 0 || index >= dealer.stock.Length) return;
         var offer = dealer.stock[index];
+        if (offer.IsSupply)
+        {
+            BuySupply(offer);
+            return;
+        }
+        if (offer.IsHotbarSlot)
+        {
+            BuySlot(offer);
+            return;
+        }
         if (offer.weapon == null || offer.weapon.ModelPrefab == null || offer.price < 1) return;
         var saved = Owned(offer);
         int existing = FindSlot(offer.weapon);

@@ -12,9 +12,10 @@ public sealed class WeaponHud : MonoBehaviour
     [SerializeField] private TMP_Text ammoText;
 
     private Canvas canvas;
-    private GunSight sight;
-    private Image reloadTrack;
-    private RectTransform reloadFill;
+    [Header("Built (Bake in the editor; made at runtime if empty)")]
+    [SerializeField] private GunSight sight;
+    [SerializeField] private Image reloadTrack;
+    [SerializeField] private RectTransform reloadFill;
     private TMP_Text ammoCaption;
     private int lastProgress = -2;
     private Player player;
@@ -28,7 +29,22 @@ public sealed class WeaponHud : MonoBehaviour
         if (ammoPanel != null)
             foreach (var text in ammoPanel.GetComponentsInChildren<TMP_Text>(true))
                 if (text != ammoText) { ammoCaption = text; break; }
-        if (canvas != null)
+        if (canvas != null && (reloadTrack == null || reloadFill == null || sight == null)) BuildParts();
+        if (weaponSystem != null) player = weaponSystem.GetComponent<Player>();
+    }
+
+    /// <summary>Editor bake: makes the reload bar and gun sight now so the scene carries them.</summary>
+    public void BakeInEditor()
+    {
+        canvas = GetComponentInParent<Canvas>();
+        if (canvas == null) return;
+        if (reloadTrack != null) DestroyImmediate(reloadTrack.gameObject);
+        if (sight != null) DestroyImmediate(sight.gameObject);
+        BuildParts();
+    }
+
+    private void BuildParts()
+    {
         {
             reloadTrack = new GameObject("Reload progress", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
             reloadTrack.raycastTarget = false;
@@ -54,7 +70,6 @@ public sealed class WeaponHud : MonoBehaviour
             bounds.anchorMax = Vector2.one;
             bounds.offsetMin = bounds.offsetMax = Vector2.zero;
         }
-        if (weaponSystem != null) player = weaponSystem.GetComponent<Player>();
     }
 
     private void OnEnable()

@@ -23,6 +23,7 @@ public static class NewIslandPlacesBuilder
     static System.Random rng;
     static readonly List<Light> nightLights = new List<Light>();
     static readonly List<Vector2> holes = new List<Vector2>();
+    static Transform hazards;
     static readonly System.Text.StringBuilder log = new System.Text.StringBuilder();
     static float R() => (float)rng.NextDouble();
     static float Range(float a, float b) => Mathf.Lerp(a, b, R());
@@ -32,7 +33,7 @@ public static class NewIslandPlacesBuilder
         terrain = Object.FindAnyObjectByType<Terrain>();
         if (terrain == null) return "no terrain";
         rng = new System.Random(9001);
-        nightLights.Clear(); holes.Clear(); log.Clear();
+        nightLights.Clear(); holes.Clear(); log.Clear(); hazards = null;
 
         var old = GameObject.Find("Island Places");
         if (old != null)
@@ -59,6 +60,7 @@ public static class NewIslandPlacesBuilder
         Animals(root, camp, waste);
         Systems(root, camp, waste);
         PunchHoles();
+        if (hazards != null) log.AppendLine(IslandPitfalls.Rebuild(hazards));
         Optimize(root);
         Undo.RegisterCreatedObjectUndo(root.gameObject, "Build island places");
         return log.ToString();
@@ -411,13 +413,9 @@ public static class NewIslandPlacesBuilder
     {
         if (kind == "Ammo")
         {
-            var ammo = GameObject.Find("Ammo Box (Reload)");
-            if (ammo == null) { log.AppendLine("no ammo template"); return null; }
-            var copy = Object.Instantiate(ammo, parent);
-            copy.name = "Ammo Box (Reload)";
-            copy.transform.position = At(xz);
-            Settle(copy);
-            return copy;
+            var crate = Put("Assets/weapons/pickups/Ammo Crate.prefab", parent, xz, Range(0f, 360f), 1f, 0f, "Ammo Crate");
+            if (crate == null) log.AppendLine("no Ammo Crate prefab");
+            return crate;
         }
         return Put("Assets/systems/Powerups/Prefabs/Powerup - " + kind + ".prefab", parent, xz, 0f, 1f, 0f);
     }
@@ -588,7 +586,7 @@ public static class NewIslandPlacesBuilder
                 i++;
             }
         }
-        Move("Ammo Box (Reload)", At(Polar(c, 100f, 10.6f), .5f), 0f);
+        Move("Ammo Crate (Camp)", At(Polar(c, 100f, 10.6f)), 0f);
 
         Put(A + "Props/SM_Prop_Logpile_01.prefab", g, Polar(c, -100f, 9.5f), 10f);
         Put(K + "Props/SM_Prop_Cart_01.prefab", g, Polar(c, -95f, 14f), 160f);
@@ -943,14 +941,9 @@ public static class NewIslandPlacesBuilder
     {
         var g = new GameObject("Hazards and Signs").transform; g.SetParent(root, false);
 
-        // spike pits, just off the beaten track near things worth finding
-        foreach (var (p, yaw) in new[] { (L.Shrine + V(9f, -7f), 20f), (L.Watchtower + V(-10f, 6f), 80f), (L.HunterCamp + V(10f, -12f), 140f) })
-        {
-            // the pit's shaft goes below ground: place it by its pivot (its rim), not its lowest point
-            var pit = Put(E + "Concealed Spike Pit.prefab", g, p, yaw, 1f, 0f, "Concealed Spike Pit");
-            if (pit != null) pit.transform.position = At(p);
-            holes.Add(p);
-        }
+        // hidden spike pitfalls on the trails near the landmarks: built by IslandPitfalls after PunchHoles (below),
+        // which resets the terrain's holes
+        hazards = g;
         // loose scree over the trails on the highland flank: local +z faces uphill
         foreach (Vector2 p in new[] { V(566f, 632f), V(548f, 690f), V(700f, 480f) })
         {

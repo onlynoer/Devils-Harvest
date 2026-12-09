@@ -78,11 +78,14 @@ public sealed class QuotaDays : MonoBehaviour
     {
         if (objective != null && progress != null)
         {
-            gameObject.AddComponent<QuotaCompass>().Bind(this, objective);
-            gameObject.AddComponent<OfferingTracker>().Bind(this, SaveGameService.ConsumeNewHarvest());
+            Ensure<CarryBeacons>().Bind(this);
+            Ensure<OfferingTracker>().Bind(this, SaveGameService.ConsumeNewHarvest());
         }
-        gameObject.AddComponent<IslandDaylight>().Bind(this);
+        Ensure<IslandDaylight>().Bind(this);
     }
+
+    // the add-ons are normally already on this object (set up in the scene); added here only if missing
+    private T Ensure<T>() where T : Component => TryGetComponent(out T found) ? found : gameObject.AddComponent<T>();
 
     public void Bind(SaveProgress world)
     {

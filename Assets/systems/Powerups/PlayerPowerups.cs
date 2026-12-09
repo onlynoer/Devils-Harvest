@@ -20,7 +20,8 @@ public sealed class PlayerPowerups : MonoBehaviour
 
     private readonly List<Active> active = new List<Active>();
     private readonly float[] multipliers = new float[Enum.GetValues(typeof(PowerupStat)).Length];
-    private AudioSource audioSource;
+    [Tooltip("Plays the drink sounds. Set up on the Player prefab; one is added at runtime if empty.")]
+    [SerializeField] private AudioSource audioSource;
 
     /// <summary>Raised when a powerup starts (or its timer is restarted).</summary>
     public event Action<PowerupData> Started;
@@ -40,7 +41,7 @@ public sealed class PlayerPowerups : MonoBehaviour
 
     private void Awake()
     {
-        audioSource = gameObject.AddComponent<AudioSource>();
+        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f;
         Recalculate();

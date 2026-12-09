@@ -10,11 +10,12 @@ using UnityEngine.UI;
 public sealed class OfferingTracker : MonoBehaviour
 {
     private QuotaDays day;
-    private RectTransform card, fill;
-    private TMP_Text heading, demand, barLabel, carrying, coins;
-    private Image border, barBack, barFill, dawn;
-    private OfferingSeal seal;
-    private AudioSource voice;
+    [Header("Built (Bake in the editor; made at runtime if empty)")]
+    [SerializeField] private RectTransform card, fill;
+    [SerializeField] private TMP_Text heading, demand, barLabel, carrying, coins;
+    [SerializeField] private Image border, barBack, barFill, dawn;
+    [SerializeField] private OfferingSeal seal;
+    [SerializeField] private AudioSource voice;
     private float revealTime, payoffTime, dawnTime, shownFill = -1f;
     private bool lastMet, lastExpanded, lastDeep;
     private int lastOffered = -1, lastCarried = -1, lastCoins = -1, lastDay = -1;
@@ -29,7 +30,28 @@ public sealed class OfferingTracker : MonoBehaviour
         day = source;
         day.NewDay += OnNewDay;
         lastMet = day.Met;
-        demand = day.objective;
+        if (card == null || barFill == null || dawn == null) Build(source);
+
+        if (fresh && day.Accepting) Reveal();
+        Render();
+    }
+
+    /// <summary>Editor bake: builds the card now so the scene carries it.</summary>
+    public void BakeInEditor(QuotaDays source)
+    {
+        if (border != null) DestroyImmediate(border.gameObject);
+        if (seal != null) DestroyImmediate(seal.gameObject);
+        if (heading != null) DestroyImmediate(heading.gameObject);
+        if (barBack != null) DestroyImmediate(barBack.gameObject);
+        if (carrying != null) DestroyImmediate(carrying.gameObject);
+        if (coins != null) DestroyImmediate(coins.gameObject);
+        if (dawn != null) DestroyImmediate(dawn.gameObject);
+        Build(source);
+    }
+
+    private void Build(QuotaDays source)
+    {
+        demand = source.objective;
         card = (RectTransform)demand.transform.parent;
         card.sizeDelta = new Vector2(Width, 128);
         var background = card.GetComponent<Image>();
@@ -49,7 +71,7 @@ public sealed class OfferingTracker : MonoBehaviour
         demand.fontSizeMin = 22; demand.fontSizeMax = 31;
         demand.textWrappingMode = TextWrappingModes.NoWrap;
         demand.alignment = TextAlignmentOptions.MidlineLeft;
-        if (day.displayFont != null) demand.font = day.displayFont;
+        if (source.displayFont != null) demand.font = source.displayFont;
         demand.color = new Color(1, .95f, .83f);
         demand.raycastTarget = false;
 
@@ -85,8 +107,9 @@ public sealed class OfferingTracker : MonoBehaviour
         dawn.raycastTarget = false;
         curtain.SetAsFirstSibling();
 
-        if (fresh && day.Accepting) Reveal();
-        Render();
+        if (voice == null) voice = gameObject.AddComponent<AudioSource>();
+        voice.playOnAwake = false;
+        voice.pitch = .76f;
     }
 
     private void OnDestroy()
@@ -106,13 +129,8 @@ public sealed class OfferingTracker : MonoBehaviour
         revealTime = RevealSeconds;
         payoffTime = 0f;
         if (day.revealSound == null) return;
-        if (voice == null)
-        {
-            voice = gameObject.AddComponent<AudioSource>();
-            voice.playOnAwake = false;
-            voice.pitch = .76f;
-            SettingsManager.Route(voice, AudioChannel.SFX);
-        }
+        if (voice == null) { voice = gameObject.AddComponent<AudioSource>(); voice.playOnAwake = false; voice.pitch = .76f; }
+        SettingsManager.Route(voice, AudioChannel.SFX);
         voice.PlayOneShot(day.revealSound, .54f);
     }
 

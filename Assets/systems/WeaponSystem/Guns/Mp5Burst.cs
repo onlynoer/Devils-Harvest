@@ -34,10 +34,7 @@ public sealed class Mp5Burst : MonoBehaviour
                 yield return null;
             }
             if (player.IsDead || weapons.IsReloading || !weapons.isActiveAndEnabled || weapons.Inventory.Selected != slot || slot.LoadedAmmo == 0) yield break;
-            var direction = weapons.GetAimDirection(slot.Definition, weapons.bulletSpawn);
-            var projectile = Instantiate(projectilePrefab, weapons.bulletSpawn.position, Quaternion.LookRotation(direction));
-            projectile.GetComponent<Projectile>().SetDamage(damage);
-            projectile.GetComponent<Rigidbody>().linearVelocity = direction * slot.Definition.projectileSpeed;
+            weapons.LaunchProjectile(slot.Definition, projectilePrefab, weapons.bulletSpawn, damage);
             slot.LoadedAmmo--;
             weapons.GunFired(slot.Definition);
             weapons.Audio.Play(slot.Definition.useSound);

@@ -970,7 +970,6 @@ public sealed class EnemyBrain : MonoBehaviour, ICombatBrain
         PlayState(phaseData.transitionState, .15f, phaseData.transitionAnimationSpeed);
         CameraShake.Shake(transform.position, phaseData.cameraShake, 45f);
         if (creature.Sounds != null) creature.Sounds.Signal(phaseData.sound != null ? phaseData.sound : data != null ? data.warning : null);
-        Debug.Log((data != null ? data.creatureName : name) + " entered phase " + phase + " (" + phaseData.label + ")");
     }
 
     private void UpdatePhaseShift(float deltaTime)

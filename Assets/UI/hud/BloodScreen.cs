@@ -38,8 +38,9 @@ public sealed class BloodScreen : MonoBehaviour
         SeedId = Shader.PropertyToID("_Seed"), HitSeedId = Shader.PropertyToID("_HitSeed"), AspectId = Shader.PropertyToID("_Aspect");
 
     private Player player;
-    private RawImage image;
-    private GameObject overlay;
+    [Header("Built (Bake in the editor; made at runtime if empty)")]
+    [SerializeField] private RawImage image;
+    [SerializeField] private GameObject overlay;
     private Material instance;
     private float coverage, hit;
 
@@ -52,6 +53,7 @@ public sealed class BloodScreen : MonoBehaviour
     {
         player.Damaged += OnDamaged;
         if (image == null) Build();
+        else if (instance == null) MakeMaterial();
         if (overlay != null) overlay.SetActive(true);
     }
 
@@ -83,10 +85,25 @@ public sealed class BloodScreen : MonoBehaviour
         image = go.GetComponent<RawImage>();
         image.raycastTarget = false;
         image.texture = noise;
+        image.enabled = false;
+        if (Application.isPlaying) MakeMaterial();
+    }
+
+    /// <summary>Editor bake: makes the overlay now (on the Player prefab).</summary>
+    public void BakeInEditor()
+    {
+        if (overlay != null) DestroyImmediate(overlay);
+        image = null;
+        Build();
+        if (overlay != null) overlay.SetActive(false);
+    }
+
+    // the player's own copy, so the drips can change without touching the asset
+    private void MakeMaterial()
+    {
         instance = new Material(material) { name = material.name + " (Player)" };
         image.material = instance;
         NewPattern();
-        image.enabled = false;
     }
 
     private void NewPattern() => instance.SetVector(SeedId, new Vector4(Random.value * 10f, Random.value * 10f, 0f, 0f));
