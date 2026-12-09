@@ -591,7 +591,6 @@ public static class NewIslandPlacesBuilder
         Put(A + "Props/SM_Prop_Logpile_01.prefab", g, Polar(c, -100f, 9.5f), 10f);
         Put(K + "Props/SM_Prop_Cart_01.prefab", g, Polar(c, -95f, 14f), 160f);
         Put(K + "Props/SM_Prop_Banner_01.prefab", g, Polar(c, 0f, 15f), 180f);
-        Put(A + "Props/SM_Prop_Washingline_01.prefab", g, Polar(c, -160f, 8f), 60f);
         Lantern(g, Polar(c, -20f, 16f), 180f, true);
         Lantern(g, Polar(c, 60f, 16f), 240f, true);
         Lantern(g, Polar(c, 200f, 15f), 20f, true);
