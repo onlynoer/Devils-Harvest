@@ -14956,8 +14956,8 @@ MonoBehaviour:
   - 
   - 
   levelPreviewSprites:
-  - {fileID: 21300000, guid: 06fa8a58836389242a1d081eaa0574c4, type: 3}
-  - {fileID: 21300000, guid: cb19db4eba3dd7848b17e51d24a3aa6a, type: 3}
+  - {fileID: 21300000, guid: 706314f5397641342aa351a18db75df9, type: 3}
+  - {fileID: 21300000, guid: 49a37b515739d81429379fbe6aaf847b, type: 3}
   selectedLevelIndex: 0
   gameplaySceneName: DevilsHarvest_Island
 --- !u!224 &780396593 stripped
@@ -24135,7 +24135,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 06fa8a58836389242a1d081eaa0574c4, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 706314f5397641342aa351a18db75df9, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -46665,7 +46665,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: cb19db4eba3dd7848b17e51d24a3aa6a, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 49a37b515739d81429379fbe6aaf847b, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

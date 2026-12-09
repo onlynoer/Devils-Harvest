@@ -57,7 +57,7 @@ public static class SceneTravel
 
         arrivalPoint = arrivalPointName;
         SceneManager.sceneLoaded += OnArrived;
-        SceneManager.LoadScene(scene);
+        LoadingScreen.Load(scene);
     }
 
     /// <summary>

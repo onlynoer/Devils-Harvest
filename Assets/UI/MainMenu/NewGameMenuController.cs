@@ -363,7 +363,7 @@ public sealed class NewGameMenuController : MonoBehaviour
         {
             string path = SceneUtility.GetScenePathByBuildIndex(i);
             if (System.IO.Path.GetFileNameWithoutExtension(path) == sceneName)
-            { SceneManager.LoadScene(sceneName); return true; }
+            { LoadingScreen.Load(sceneName); return true; }
         }
         SetMessage("Level scene “" + sceneName + "” is not included in Build Settings.");
         return false;
