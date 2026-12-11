@@ -110,7 +110,7 @@ public sealed class BloodScreen : MonoBehaviour
 
     private void OnDamaged(DamageInfo info)
     {
-        if (instance == null) return;
+        if (instance == null || PoisonPool.IsPoison(info.Source)) return; // poison ticks don't splatter
         float strength = Mathf.Clamp01(info.Amount / (Mathf.Max(1f, player.MaxHealth) * fullSplatterHit));
         // A big new hit gets its own splatter; a small one just tops up the current one.
         if (strength > hit * .6f) instance.SetVector(HitSeedId, new Vector4(Random.value * 10f, Random.value * 10f, 0f, 0f));

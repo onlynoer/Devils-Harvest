@@ -43,8 +43,30 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    [Header("Sticky ground (mud)")]
+    [Tooltip("How fast you sink into / pull out of a slowing surface (0-1 per second), so the slow eases in and out.")]
+    [SerializeField] private float surfaceGrip = 5f;
+    private float surfaceSpeed = 1f, surfaceJump = 1f, surfaceUntil = -1f, surfaceBlend;
+
+    /// <summary>
+    /// Bogs the player down while they stand on a slowing surface such as mud. Call every frame (or physics step)
+    /// they're on it: <paramref name="speed"/> multiplies move speed, <paramref name="jump"/> jump height, and it
+    /// wears off shortly after the calls stop.
+    /// </summary>
+    public void SlowOnSurface(float speed, float jump)
+    {
+        surfaceSpeed = Mathf.Clamp01(speed);
+        surfaceJump = Mathf.Clamp01(jump);
+        surfaceUntil = Time.time + .15f;
+    }
+
+    /// <summary>How deep in a slowing surface the player is (0 = free, 1 = fully bogged down).</summary>
+    public float SurfaceSlow => surfaceBlend;
+
     public void ResetMotion()
     {
+        surfaceBlend = 0f;
+        surfaceUntil = -1f;
         stepTravel = 0f;
         IsSprinting = false;
         knockback = Vector3.zero;
@@ -100,6 +122,11 @@ public class PlayerMovement : MonoBehaviour
 
         currentSpeed *= powerups.GetMultiplier(PowerupStat.MoveSpeed);
 
+        // Mud and other sticky ground: eases in as you wade in and out as you step clear.
+        surfaceBlend = Mathf.MoveTowards(surfaceBlend, Time.time < surfaceUntil && isGrounded ? 1f : Time.time < surfaceUntil ? surfaceBlend : 0f,
+            surfaceGrip * Time.deltaTime);
+        currentSpeed *= Mathf.Lerp(1f, surfaceSpeed, surfaceBlend);
+
         // Gravity
         if (isGrounded && velocity.y < 0)
         {
@@ -112,7 +139,7 @@ public class PlayerMovement : MonoBehaviour
         if (GameInput.WasPressed(GameAction.Jump) && isGrounded)
         {
             // Jump height grows with the square of take-off speed, so a x2 Jump Height powerup uses sqrt(2) here.
-            velocity.y = jumpForce * Mathf.Sqrt(powerups.GetMultiplier(PowerupStat.JumpHeight));
+            velocity.y = jumpForce * Mathf.Sqrt(powerups.GetMultiplier(PowerupStat.JumpHeight) * Mathf.Lerp(1f, surfaceJump, surfaceBlend));
             animator.SetBool("isJumping", true);
         }
 
@@ -143,7 +170,7 @@ public class PlayerMovement : MonoBehaviour
             if (stepTravel >= player.playerData.speed * .46f)
             {
                 stepTravel = 0f;
-                footfall.pitch = Random.Range(.90f, 1.10f);
+                footfall.pitch = Random.Range(.90f, 1.10f) * Mathf.Lerp(1f, .7f, surfaceBlend); // a deep squelch in mud
                 footfall.Play();
             }
         }

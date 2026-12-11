@@ -85,11 +85,18 @@ public class Player : MonoBehaviour, IDamageable
             return;
         }
 
-        float actualDamage = Mathf.Max(
-            damage - playerData.defense,
-            0f
-        );
+        Hurt(Mathf.Max(damage - playerData.defense, 0f), direction, source);
+    }
 
+    /// <summary>Damage that goes straight through defense (poison, sickness): it isn't a blow armour can soften.</summary>
+    public void TakeDamageIgnoringDefense(float damage, GameObject source)
+    {
+        if (isDead || playerData == null) return;
+        Hurt(Mathf.Max(damage, 0f), Vector3.zero, source);
+    }
+
+    private void Hurt(float actualDamage, Vector3 direction, GameObject source)
+    {
         currentHealth = Mathf.Max(currentHealth - actualDamage, 0f);
         if (actualDamage > 0f) LastHurtTime = Time.time;
         if (actualDamage > 0f && source != null) { lastHurtBy = source; lastHurtByTime = Time.time; }
@@ -109,6 +116,7 @@ public class Player : MonoBehaviour, IDamageable
         if (source == null && Time.time - lastHurtByTime < 4f) source = lastHurtBy;
         if (source == null) return null;
         if (source.GetComponentInParent<LavaZone>() != null) return "the lava took you";
+        if (source.GetComponentInParent<PoisonPool>() != null) return "the poison got you";
         if (source == gameObject) return "by your own hand";
         var creature = source.GetComponentInParent<Creature>();
         if (creature != null && creature.creatureData != null && !string.IsNullOrEmpty(creature.creatureData.creatureName))

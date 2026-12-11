@@ -46,6 +46,7 @@ public sealed class PlayerHitFeedback : MonoBehaviour
 
     private void OnDamaged(DamageInfo info)
     {
+        if (PoisonPool.IsPoison(info.Source)) return; // poison burns slowly: no jolt every tick
         float maxHealth = Mathf.Max(1f, player.MaxHealth);
         float strength = Mathf.Clamp01(info.Amount / (maxHealth * fullStrengthFraction));
 
