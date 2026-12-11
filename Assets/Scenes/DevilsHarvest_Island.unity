@@ -45741,6 +45741,7 @@ GameObject:
   m_Component:
   - component: {fileID: 500824303}
   - component: {fileID: 500824304}
+  - component: {fileID: 500824305}
   m_Layer: 0
   m_Name: Neon Glow
   m_TagString: Untagged
@@ -45828,6 +45829,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &500824305
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 500824302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1001 &500870326
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -98278,12 +98308,12 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 6.5
+  m_fontSize: 4.1
   m_fontSizeBase: 6.5
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -143641,7 +143671,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "ROULETTE  \xB7  WAGER YOUR HARVEST"
+  m_text: Where Your Soul Becomes Ours
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 71104ab818d6d334791ac5558d87a37a, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 0e106670349739641916db9a1e7b5d87, type: 2}
@@ -143663,12 +143693,12 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 1.9
+  m_fontSize: 1.6
   m_fontSizeBase: 1.9
   m_fontWeight: 400
   m_enableAutoSizing: 1
