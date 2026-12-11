@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df376b0d68b57214b96e5e40aac2611c, type: 3}
+  m_Name: IslandGiantProfile
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyProfile
+  engageOnSight: 1
+  sightRange: 56
+  sightAngle: 160
+  senseRange: 56
+  requireLineOfSight: 1
+  memory: 6
+  giveUpDistance: 68
+  leashRadius: 150
+  alertAlliesRadius: 0
+  walkSpeed: 2.5
+  runSpeed: 10.5
+  runBeyond: 12
+  turnSpeed: 160
+  acceleration: 30
+  wanderRadius: 20
+  idleTime: {x: 2, y: 5}
+  wanderTime: {x: 3, y: 7}
+  damageMultiplier: 1.4
+  timeBetweenMoves: {x: 0.7, y: 1.5}
+  preferredRange: {x: 0, y: 0}
+  strafe: 0
+  surroundSpacing: 0
+  maxAttackersAtOnce: 0
+  moves:
+  - {fileID: 11400000, guid: 7b570825286b45943aa50f9f4da68960, type: 2}
+  - {fileID: 11400000, guid: 1eb79df82233577429b137a93884e536, type: 2}
+  - {fileID: 11400000, guid: 089534bb69f1437489ffbf36b72cbdb8, type: 2}
+  - {fileID: 11400000, guid: aa3132104b4a3da4ea8323d59bba2f18, type: 2}
+  phases:
+  - label: Enraged
+    healthFraction: 0.5
+    speedMultiplier: 1.3
+    damageMultiplier: 1.25
+    recoveryMultiplier: 0.6
+    animationSpeedMultiplier: 1.15
+    transitionState: Roar
+    transitionAnimationSpeed: 1.4
+    transitionDuration: 2.6
+    cameraShake: 0.6
+    sound: {fileID: 0}
+  poise: 140
+  poiseWindow: 4
+  staggerState: Stagger
+  staggerDuration: 1.4
+  staggerImmunity: 10
+  deathState: Stagger
+  corpseDuration: 4
+  sinkCorpse: 1
+  speedParameter: Speed
+  locomotionState: Movement
+  swingSound:
+    clips:
+    - {fileID: 8300000, guid: f449435504ef01c43b1a91e45c16a80c, type: 3}
+    - {fileID: 8300000, guid: 483242406d4d9b645b4af4a5e6fb9c7f, type: 3}
+    - {fileID: 8300000, guid: c5572d2ae1954c84eabb39c1a80a986b, type: 3}
+    - {fileID: 8300000, guid: 740c8083e56af53458f31874ab46fda9, type: 3}
+    - {fileID: 8300000, guid: 7f9860142e843ef4783671b792ca4569, type: 3}
+    volume: 0.9
+    pitchVariation: 0.08
+  impactSound:
+    clips:
+    - {fileID: 8300000, guid: c3fcc09b9c8f9184fbfaf933dd394756, type: 3}
+    - {fileID: 8300000, guid: e42979c4f2125654f95ded67b120a859, type: 3}
+    - {fileID: 8300000, guid: 0eb8dfccd6a172146996e1091f536957, type: 3}
+    volume: 1
+    pitchVariation: 0.08
+  attackSoundPitch: 0.6
+  footstepShake: 0.3
+  strideLength: 6
+  telegraphColor: {r: 1, g: 0.15, b: 0.05, a: 0.85}

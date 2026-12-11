@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 032343198fbb2c646b052be73aed1368, type: 3}
+  m_Name: Lurker_Crush
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMove
+  minRange: 0
+  maxRange: 2.4
+  weight: 1.2
+  cooldown: 7
+  minPhase: 0
+  requireLineOfSight: 1
+  animatorState: Crush
+  windupState: 
+  animationSpeed: 1.15
+  crossFade: 0.1
+  windup: 0.35
+  duration: 2
+  trackUntil: 0.55
+  interruptible: 0
+  hits:
+  - time: 0.98
+    damage: 45
+    shape: 0
+    radius: 1.5
+    angle: 360
+    forwardOffset: 1.2
+    knockback: 7
+    knockUp: 3.5
+    cameraShake: 0.6
+  lungeStart: 0
+  lungeEnd: 0
+  lungeSpeed: 0
+  isCharge: 0
+  chargeSpeed: 14
+  chargeTime: 1.2
+  wallStun: 1.5
+  projectilePrefab: {fileID: 0}
+  projectileSpawn: 
+  fireTime: 0
+  projectileCount: 1
+  spreadDegrees: 0
+  projectileSpeed: 15
+  projectileDamage: 10
+  leadTarget: 0
+  groupSpacing: 0
+  telegraph: 1
+  castCue: 
+  followUp: {fileID: 0}
+  followUpChance: 0.6
+  sound: {fileID: 0}

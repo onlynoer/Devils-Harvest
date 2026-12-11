@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6db773099567f814ebbb1047b69e7b14, type: 3}
+  m_Name: Pony Body
+  m_EditorClassIdentifier: Assembly-CSharp::CreatureBodyItem
+  itemName: Pony
+  itemPrefab: {fileID: 0}
+  icon: {fileID: 0}
+  iconRotation: {x: 12, y: -32, z: 0}
+  bodyPrefab: {fileID: 2476346442991615383, guid: 494c00e607e36e6429351d016feabd65, type: 3}
+  meat: 3
+  coins: 5
+  variantOf: {fileID: 11400000, guid: 797ed26ca9de91f4b8b0ad8091c2c1af, type: 2}
+  variantLabel: Pony
+  heldPosition: {x: 0.05, y: -0.08, z: 1.1}
+  heldRotation: {x: -20, y: 70, z: 155}
+  heldScale: 0.252

@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 032343198fbb2c646b052be73aed1368, type: 3}
+  m_Name: Boss_Combo1
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMove
+  minRange: 0
+  maxRange: 2.2
+  weight: 3
+  cooldown: 2.5
+  minPhase: 0
+  requireLineOfSight: 1
+  animatorState: Combo_1
+  windupState: 
+  animationSpeed: 1
+  crossFade: 0.12
+  windup: 0
+  duration: 1.25
+  trackUntil: 0.35
+  interruptible: 1
+  hits:
+  - time: 0.52
+    damage: 14
+    shape: 1
+    radius: 2.6
+    angle: 130
+    forwardOffset: 0.4
+    knockback: 3
+    knockUp: 0
+    cameraShake: 0.15
+  lungeStart: 0.2
+  lungeEnd: 0.5
+  lungeSpeed: 3
+  isCharge: 0
+  chargeSpeed: 14
+  chargeTime: 1.2
+  wallStun: 1.5
+  projectilePrefab: {fileID: 0}
+  projectileSpawn: 
+  fireTime: 0
+  projectileCount: 1
+  spreadDegrees: 0
+  projectileSpeed: 15
+  projectileDamage: 10
+  telegraph: 0
+  castCue: 
+  followUp: {fileID: 11400000, guid: 1fe347d7e9f57ea438735a538aef967b, type: 2}
+  followUpChance: 0.7
+  sound: {fileID: 0}

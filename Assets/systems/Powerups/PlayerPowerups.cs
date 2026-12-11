@@ -20,7 +20,8 @@ public sealed class PlayerPowerups : MonoBehaviour
 
     private readonly List<Active> active = new List<Active>();
     private readonly float[] multipliers = new float[Enum.GetValues(typeof(PowerupStat)).Length];
-    private AudioSource audioSource;
+    [Tooltip("Plays the drink sounds. Set up on the Player prefab; one is added at runtime if empty.")]
+    [SerializeField] private AudioSource audioSource;
 
     /// <summary>Raised when a powerup starts (or its timer is restarted).</summary>
     public event Action<PowerupData> Started;
@@ -40,11 +41,49 @@ public sealed class PlayerPowerups : MonoBehaviour
 
     private void Awake()
     {
-        audioSource = gameObject.AddComponent<AudioSource>();
+        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f;
         Recalculate();
     }
+
+    private SaveProgress progress;
+
+    private void Start()
+    {
+        progress = SaveGameService.ActiveSave?.progress;
+        if (progress == null) return;
+        if (progress.activeBoosts != null && progress.activeBoosts.Count > 0)
+        {
+            // Every powerup a consumable or a pickup can give, to find saved boosts again by name.
+            var known = new List<PowerupData>();
+            foreach (var consumable in Resources.LoadAll<ConsumableItem>(ConsumableItem.ResourcesFolder))
+                if (consumable.effect != null) known.Add(consumable.effect);
+            foreach (var pickup in FindObjectsByType<PowerupPickup>(FindObjectsInactive.Include))
+                if (pickup.Powerup != null) known.Add(pickup.Powerup);
+            foreach (var saved in progress.activeBoosts)
+            {
+                var data = known.Find(p => p.name == saved.definition);
+                if (data == null || saved.remaining <= 0f) continue;
+                active.Add(new Active { data = data, endTime = Time.time + Mathf.Min(saved.remaining, data.duration) });
+                Started?.Invoke(data);
+            }
+            Recalculate();
+        }
+        SaveGameService.BeforeSave += Capture;
+    }
+
+    private void Capture(SaveProgress saving)
+    {
+        if (saving != progress) return;
+        if (saving.activeBoosts == null) saving.activeBoosts = new List<SavedBoost>();
+        saving.activeBoosts.Clear();
+        foreach (var boost in active)
+            if (boost.Remaining > 0f)
+                saving.activeBoosts.Add(new SavedBoost { definition = boost.data.name, remaining = boost.Remaining });
+    }
+
+    private void OnDestroy() => SaveGameService.BeforeSave -= Capture;
 
     private void Update()
     {

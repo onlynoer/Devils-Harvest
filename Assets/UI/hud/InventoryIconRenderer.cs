@@ -12,7 +12,9 @@ public static class InventoryIconRenderer
     private static readonly Vector3 StagePosition = new Vector3(0f, -10000f, 0f);
 
     /// <param name="keepReadable">True only when the pixels are needed afterwards (e.g. saving a PNG).</param>
-    public static Texture2D Render(GameObject prefab, int resolution, Vector3 rotation, bool keepReadable = false)
+    /// <param name="prepare">Optional: adjusts the model copy before it's rendered (see InventoryItemData.PrepareIconModel).</param>
+    public static Texture2D Render(GameObject prefab, int resolution, Vector3 rotation, bool keepReadable = false,
+        System.Action<GameObject> prepare = null)
     {
         if (prefab == null) return null;
 
@@ -24,20 +26,28 @@ public static class InventoryIconRenderer
         model.transform.localPosition = Vector3.zero;
         model.transform.localRotation = Quaternion.Euler(rotation);
         model.transform.localScale = Vector3.one;
+        prepare?.Invoke(model);
         SetLayerRecursively(model.transform, PreviewLayer);
         foreach (MonoBehaviour behaviour in model.GetComponentsInChildren<MonoBehaviour>(true)) behaviour.enabled = false;
         foreach (Collider collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
         foreach (Rigidbody body in model.GetComponentsInChildren<Rigidbody>(true)) body.isKinematic = true;
         previewRoot.SetActive(true);
 
-        Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
-        if (renderers.Length == 0)
+        // Effects (fuse sparks, trails) aren't part of the item's look and their bounds can sit anywhere: frame
+        // and draw the solid meshes only.
+        var renderers = new System.Collections.Generic.List<Renderer>();
+        foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer is ParticleSystemRenderer || renderer is TrailRenderer || renderer is LineRenderer) renderer.enabled = false;
+            else renderers.Add(renderer);
+        }
+        if (renderers.Count == 0)
         {
             Dispose(previewRoot);
             return null;
         }
         Bounds bounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+        for (int i = 1; i < renderers.Count; i++) bounds.Encapsulate(renderers[i].bounds);
 
         var cameraObject = new GameObject("Inventory Icon Camera") { hideFlags = HideFlags.HideAndDontSave };
         Camera camera = cameraObject.AddComponent<Camera>();
@@ -83,6 +93,9 @@ public static class InventoryIconRenderer
     private static void Dispose(Object target)
     {
         if (target == null) return;
+        // Destroy is deferred to the end of the frame in Play Mode: hide it now so the next icon rendered
+        // this frame doesn't pick it up.
+        if (target is GameObject go) go.SetActive(false);
         if (Application.isPlaying) Object.Destroy(target);
         else Object.DestroyImmediate(target);
     }

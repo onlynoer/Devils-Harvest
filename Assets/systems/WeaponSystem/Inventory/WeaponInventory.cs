@@ -53,7 +53,23 @@ public sealed class WeaponInventory : MonoBehaviour
     public WeaponInstance Selected => GetSlot(selectedIndex);
     public IReadOnlyList<WeaponInstance> Slots => slots;
 
-    private void Awake() => EnsureSlots();
+    /// <summary>The slot count before any temporary overflow (what the dealer's upgrade raises).</summary>
+    public int BaseCapacity => Mathf.Clamp(capacity, 0, MaxCapacity);
+
+    private void Awake()
+    {
+        // Hotbar slots bought from the dealer, in every scene (the hotbar also travels to the Boss Arena).
+        int bought = SaveGameService.ActiveSave?.progress?.hotbarSlots ?? 0;
+        if (bought > capacity) capacity = Mathf.Min(bought, MaxCapacity);
+        EnsureSlots();
+    }
+
+    /// <summary>Changes the number of slots (clamped to 0-9). Lowering it never hides items (see Capacity).</summary>
+    public void SetCapacity(int value)
+    {
+        capacity = Mathf.Clamp(value, 0, MaxCapacity);
+        EnsureSlots();
+    }
 
     private void OnValidate()
     {
@@ -72,14 +88,16 @@ public sealed class WeaponInventory : MonoBehaviour
 
     /// <summary>Puts the item in the first empty slot and selects it. Returns false when the hotbar is full.</summary>
     /// <param name="loadedAmmo">Ammo in the weapon; -1 means full.</param>
-    public bool TryAdd(InventoryItemData definition, int loadedAmmo = -1)
+    public bool TryAdd(InventoryItemData definition, int loadedAmmo = -1, int reserve = -1, string originId = null, int preferredSlot = -1)
     {
         if (definition == null) return false;
         EnsureSlots();
-        for (int i = 0; i < Capacity; i++)
+        int first = preferredSlot >= 0 && preferredSlot < Capacity ? preferredSlot : 0;
+        for (int offset = 0; offset < Capacity; offset++)
         {
+            int i = (first + offset) % Capacity;
             if (IsOccupied(i)) continue;
-            slots[i] = new WeaponInstance(definition, loadedAmmo);
+            slots[i] = new WeaponInstance(definition, loadedAmmo, reserve, originId);
             Select(i);
             return true;
         }

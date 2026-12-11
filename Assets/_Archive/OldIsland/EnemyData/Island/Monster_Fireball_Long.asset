@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 032343198fbb2c646b052be73aed1368, type: 3}
+  m_Name: Monster_Fireball_Long
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMove
+  minRange: 2
+  maxRange: 19
+  weight: 3
+  cooldown: 1.8
+  minPhase: 0
+  requireLineOfSight: 1
+  animatorState: Frenzy_2
+  windupState: 
+  animationSpeed: 1.2
+  crossFade: 0.1
+  windup: 0.5
+  duration: 1
+  trackUntil: 0.5
+  interruptible: 1
+  hits: []
+  lungeStart: 0
+  lungeEnd: 0
+  lungeSpeed: 0
+  isCharge: 0
+  chargeSpeed: 14
+  chargeTime: 1.2
+  wallStun: 1.5
+  projectilePrefab: {fileID: 995242950532534053, guid: 898f7d69e4885bc45989f67a0ce28215, type: 3}
+  projectileSpawn: FireballSpawn
+  fireTime: 0.5
+  projectileCount: 1
+  spreadDegrees: 0
+  projectileSpeed: 22
+  projectileDamage: 10
+  leadTarget: 0.6
+  groupSpacing: 0.85
+  telegraph: 0
+  castCue: Ember forming
+  followUp: {fileID: 0}
+  followUpChance: 0.6
+  sound: {fileID: 0}

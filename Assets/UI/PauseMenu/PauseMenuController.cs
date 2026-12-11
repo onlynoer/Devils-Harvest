@@ -117,7 +117,7 @@ public sealed class PauseMenuController : MonoBehaviour
         // Resuming restores gameplay's locked, hidden cursor; menus need it free.
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        SceneManager.LoadScene(mainMenuScene);
+        LoadingScreen.Load(mainMenuScene);
     }
 
     private void QuitGame()

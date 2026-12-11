@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 032343198fbb2c646b052be73aed1368, type: 3}
+  m_Name: Lurker_Rake
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMove
+  minRange: 0
+  maxRange: 1.7
+  weight: 3
+  cooldown: 1.4
+  minPhase: 0
+  requireLineOfSight: 1
+  animatorState: Rake
+  windupState: 
+  animationSpeed: 1.3
+  crossFade: 0.1
+  windup: 0
+  duration: 1.15
+  trackUntil: 0.25
+  interruptible: 1
+  hits:
+  - time: 0.36
+    damage: 24
+    shape: 1
+    radius: 1.7
+    angle: 130
+    forwardOffset: 0.3
+    knockback: 3
+    knockUp: 0
+    cameraShake: 0.2
+  lungeStart: 0
+  lungeEnd: 0
+  lungeSpeed: 0
+  isCharge: 0
+  chargeSpeed: 14
+  chargeTime: 1.2
+  wallStun: 1.5
+  projectilePrefab: {fileID: 0}
+  projectileSpawn: 
+  fireTime: 0
+  projectileCount: 1
+  spreadDegrees: 0
+  projectileSpeed: 15
+  projectileDamage: 10
+  leadTarget: 0
+  groupSpacing: 0
+  telegraph: 0
+  castCue: 
+  followUp: {fileID: 11400000, guid: 5d981d5579d014f4da5dfe06304f961b, type: 2}
+  followUpChance: 0.45
+  sound: {fileID: 0}

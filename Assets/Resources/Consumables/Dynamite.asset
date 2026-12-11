@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73daa9595ee8282409ce62a5e98434d7, type: 3}
+  m_Name: Dynamite
+  m_EditorClassIdentifier: Assembly-CSharp::DynamiteItem
+  itemName: Dynamite
+  itemPrefab: {fileID: 4985823921428067591, guid: 147b51e49cb72524e8b51041b99505c6, type: 3}
+  icon: {fileID: 0}
+  iconRotation: {x: 15, y: -30, z: -25}
+  lightTime: 0.7
+  fuseSeconds: 2.6
+  throwSpeed: 15
+  throwLift: 3
+  heldPosition: {x: -0.06, y: -0.05, z: 0.12}
+  heldRotation: {x: -15, y: 10, z: 20}
+  heldScale: 0.55

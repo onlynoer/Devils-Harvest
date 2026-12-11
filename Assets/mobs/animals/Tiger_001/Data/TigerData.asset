@@ -1,0 +1,165 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea14a54f066d42c458dee29c2e52c929, type: 3}
+  m_Name: TigerData
+  m_EditorClassIdentifier: Assembly-CSharp::CreatureData
+  creatureName: Tiger
+  maxHealth: 220
+  damage: 28
+  defense: 4
+  movementSpeed: 3
+  attackRange: 0.8
+  attackCooldown: 1.8
+  attackDuration: 0.9
+  attackHitDelay: 0.35
+  attackAnimatorTrigger: Attack
+  temperament: 3
+  noticeRadius: 26
+  sprintNoticeRadius: 34
+  requireLineOfSight: 1
+  turnSpeed: 360
+  alertRadius: 14
+  aggroRadius: 6
+  alertPatience: 4
+  giveUpDistance: 45
+  leashRadius: 80
+  calmDuration: 12
+  fleeHealthFraction: 0.2
+  retaliateChance: 0
+  groupAlertRadius: 0
+  secrets:
+  - label: Ember Tiger
+    chance: 0.02
+    temperament: 3
+    healthMultiplier: 1.5
+    sizeMultiplier: 1.15
+    speedMultiplier: 1
+    meleeDamage: 40
+    defenseBonus: 0
+    coat: {r: 1.2, g: 0.5, b: 0.25, a: 1}
+    coatStrength: 0.55
+    glow: {r: 0.6, g: 0.15, b: 0.02, a: 1}
+    smoothness: -1
+    metallic: -1
+    aura: 2
+    auraColor: {r: 2, g: 0.7, b: 0.15, a: 1}
+    glowLight: 1
+    regeneration: 0.03
+    blinkChance: 0
+    explodesOnDeath: 0
+    bodyItem: {fileID: 11400000, guid: 3e362e8809acf804a90e02995a1ea14c, type: 2}
+    weapon: {fileID: 0}
+    mountBone: 
+    mountOffset: {x: 0, y: 1, z: 0.3}
+    mountRotation: {x: 0, y: 0, z: 0}
+    mountScale: 1
+    damageMultiplier: 0.5
+    spreadDegrees: 4
+    burstCount: 3
+    shotIntervalMultiplier: 1.5
+    aimTime: 0.5
+    burstCooldown: {x: 1.5, y: 3}
+    minRange: 4
+    maxRange: 20
+    dropWeaponOnDeath: 1
+    lookSources:
+    - {fileID: 2100000, guid: f6730b960ba6c914e9141395fc93249f, type: 2}
+    lookMaterials:
+    - {fileID: 2100000, guid: cd9166b7c2915304eaa76feab2eb1c4a, type: 2}
+  - label: White Tiger
+    chance: 0.04
+    temperament: 3
+    healthMultiplier: 1.6
+    sizeMultiplier: 1.1
+    speedMultiplier: 1.15
+    meleeDamage: 0
+    defenseBonus: 0
+    coat: {r: 1.2, g: 1.2, b: 1.25, a: 1}
+    coatStrength: 0.85
+    glow: {r: 0, g: 0, b: 0, a: 1}
+    smoothness: -1
+    metallic: -1
+    aura: 0
+    auraColor: {r: 0, g: 0, b: 0, a: 0}
+    glowLight: 0
+    regeneration: 0
+    blinkChance: 0
+    explodesOnDeath: 0
+    bodyItem: {fileID: 11400000, guid: c482b0d446ac8f045afbb409e06c547d, type: 2}
+    weapon: {fileID: 0}
+    mountBone: 
+    mountOffset: {x: 0, y: 1, z: 0.3}
+    mountRotation: {x: 0, y: 0, z: 0}
+    mountScale: 1
+    damageMultiplier: 0.5
+    spreadDegrees: 4
+    burstCount: 3
+    shotIntervalMultiplier: 1.5
+    aimTime: 0.5
+    burstCooldown: {x: 1.5, y: 3}
+    minRange: 4
+    maxRange: 20
+    dropWeaponOnDeath: 1
+    lookSources:
+    - {fileID: 2100000, guid: f6730b960ba6c914e9141395fc93249f, type: 2}
+    lookMaterials:
+    - {fileID: 2100000, guid: 6f478f300c3a164449bfb72c0726205c, type: 2}
+  - label: Tiger Cub
+    chance: 0.06
+    temperament: 1
+    healthMultiplier: 0.35
+    sizeMultiplier: 0.5
+    speedMultiplier: 0.9
+    meleeDamage: 0
+    defenseBonus: 0
+    coat: {r: 1, g: 1, b: 1, a: 1}
+    coatStrength: 0
+    glow: {r: 0, g: 0, b: 0, a: 1}
+    smoothness: -1
+    metallic: -1
+    aura: 0
+    auraColor: {r: 0, g: 0, b: 0, a: 0}
+    glowLight: 0
+    regeneration: 0
+    blinkChance: 0
+    explodesOnDeath: 0
+    bodyItem: {fileID: 11400000, guid: b95c68d81253d9b40b5f58221720a44b, type: 2}
+    weapon: {fileID: 0}
+    mountBone: 
+    mountOffset: {x: 0, y: 1, z: 0.3}
+    mountRotation: {x: 0, y: 0, z: 0}
+    mountScale: 1
+    damageMultiplier: 0.5
+    spreadDegrees: 4
+    burstCount: 3
+    shotIntervalMultiplier: 1.5
+    aimTime: 0.5
+    burstCooldown: {x: 1.5, y: 3}
+    minRange: 4
+    maxRange: 20
+    dropWeaponOnDeath: 1
+    lookSources: []
+    lookMaterials: []
+  soundGroup: {fileID: -4977106688278979857, guid: ca4ef1971e20ed643943dd66e7230c21, type: 2}
+  call: {fileID: 8300000, guid: 9839d31fcfa26b344868b92fb73a44bd, type: 3}
+  step: {fileID: 8300000, guid: 16feb036dd387fa4c932c9c8c023285b, type: 3}
+  hurt: {fileID: 8300000, guid: c597a8f52ef9b3e469f633598c5a38df, type: 3}
+  death: {fileID: 8300000, guid: 24513952f76d934448361182e4b9ee09, type: 3}
+  warning: {fileID: 8300000, guid: 67ef4c3bece4e9d40a3a2b6f47f53401, type: 3}
+  attack: {fileID: 8300000, guid: 6abbd9d97c495ff4a818e1ab726f0abd, type: 3}
+  callDistance: 90
+  stepDistance: 14
+  stride: 0.95
+  bodyItem: {fileID: 11400000, guid: 15e140b8266270f4d844e2e059295ef8, type: 2}
+  lootAmount: 10
+  damageFlashColor: {r: 1, g: 0, b: 0, a: 1}
+  damageFlashDuration: 0.15

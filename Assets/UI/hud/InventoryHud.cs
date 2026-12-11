@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -50,7 +51,29 @@ public sealed class InventoryHud : MonoBehaviour
         CollectSlots();
     }
 
-    private void LateUpdate() => Refresh();
+    [Tooltip("The hotbar is scaled down to fit this width (canvas units) when there are many slots. 0 = never.")]
+    [SerializeField, Min(0f)] private float maxRowWidth = 1180f;
+    private int fittedSlots = -1;
+
+    private void LateUpdate()
+    {
+        Refresh();
+        FitRow();
+    }
+
+    /// <summary>Shrinks the slot row when its slots wouldn't fit across the screen (e.g. 9 slots).</summary>
+    private void FitRow()
+    {
+        if (maxRowWidth <= 0f || slotContainer == null || !Application.isPlaying) return;
+        int shown = 0;
+        foreach (var view in slots) if (view != null && view.gameObject.activeSelf) shown++;
+        if (shown == fittedSlots) return;
+        fittedSlots = shown;
+        var row = (RectTransform)slotContainer;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(row);
+        float width = LayoutUtility.GetPreferredWidth(row);
+        row.localScale = Vector3.one * (width > maxRowWidth ? maxRowWidth / width : 1f);
+    }
 
     /// <summary>Re-reads the slot children. Call after adding/removing slot objects at runtime.</summary>
     public void CollectSlots()
@@ -138,7 +161,7 @@ public sealed class InventoryHud : MonoBehaviour
 #endif
 
         if (GeneratedIcons.TryGetValue(item, out Texture2D cached) && cached != null) return cached;
-        Texture2D generated = InventoryIconRenderer.Render(item.ModelPrefab, generatedIconResolution, item.IconRotation);
+        Texture2D generated = InventoryIconRenderer.Render(item.ModelPrefab, generatedIconResolution, item.IconRotation, prepare: item.PrepareIconModel);
         GeneratedIcons[item] = generated;
         return generated;
     }

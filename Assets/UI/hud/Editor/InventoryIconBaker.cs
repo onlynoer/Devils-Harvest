@@ -34,7 +34,7 @@ public static class InventoryIconBaker
             return;
         }
 
-        Texture2D texture = InventoryIconRenderer.Render(item.ModelPrefab, Resolution, item.IconRotation, keepReadable: true);
+        Texture2D texture = InventoryIconRenderer.Render(item.ModelPrefab, Resolution, item.IconRotation, keepReadable: true, prepare: item.PrepareIconModel);
         if (texture == null)
         {
             Debug.LogWarning($"'{item.name}': the prefab has no renderers to bake.", item);

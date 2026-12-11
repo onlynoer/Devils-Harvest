@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6db773099567f814ebbb1047b69e7b14, type: 3}
+  m_Name: Devil Boss Body
+  m_EditorClassIdentifier: Assembly-CSharp::CreatureBodyItem
+  itemName: Devil Boss
+  itemPrefab: {fileID: 0}
+  icon: {fileID: 0}
+  iconRotation: {x: 12, y: -32, z: 0}
+  bodyPrefab: {fileID: 6935114835681168690, guid: 233bbea6eca5f2340b433abf2d129c3f, type: 3}
+  meat: 15
+  coins: 100
+  heldPosition: {x: -0.3, y: -0.4, z: 1}
+  heldRotation: {x: -20, y: 70, z: 155}
+  heldScale: 0.28

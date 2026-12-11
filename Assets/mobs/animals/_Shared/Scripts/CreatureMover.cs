@@ -1,5 +1,4 @@
 using System;
-using UnityEditor;
 using UnityEngine;
 
 namespace ithappy.Animals_FREE
@@ -75,6 +74,13 @@ namespace ithappy.Animals_FREE
             m_Animation.AnimateIK(in m_Target, m_LookWeight);
         }
 
+        /// <summary>Scales walk and run speed (a secret variant that's faster or slower than its species).</summary>
+        public void SetSpeedMultiplier(float multiplier)
+        {
+            multiplier = Mathf.Max(.05f, multiplier);
+            m_Movement?.SetStats(m_WalkSpeed * multiplier, m_RunSpeed * multiplier, m_RotateSpeed, m_JumpHeight, m_Space);
+        }
+
         public void SetInput(in Vector2 axis, in Vector3 target, in bool isRun, in bool isJump)
         {
             m_Axis = axis;
@@ -91,6 +97,15 @@ namespace ithappy.Animals_FREE
                 m_Axis = Vector3.ClampMagnitude(m_Axis, 1f);
                 m_IsMoving = true;
             }
+        }
+
+        /// <summary>
+        /// Call after rotating the transform yourself while standing still, so the mover keeps the new facing
+        /// instead of turning back to the last direction it walked.
+        /// </summary>
+        public void SyncFacing()
+        {
+            m_Movement?.SetFacing(m_Transform.forward);
         }
 
         private void OnControllerColliderHit(ControllerColliderHit hit)
@@ -162,6 +177,12 @@ namespace ithappy.Animals_FREE
                 m_Space = space;
             }
 
+            public void SetFacing(in Vector3 forward)
+            {
+                m_LastForward = forward;
+                m_IsRotating = false;
+            }
+
             public void SetSurface(in Vector3 normal)
             {
                 m_Normal = normal;
@@ -169,6 +190,15 @@ namespace ithappy.Animals_FREE
 
             public void Move(float deltaTime, in Vector2 axis, in Vector3 target, bool isRun, bool isMoving, out Vector2 animAxis, out bool isAir)
             {
+                // Devils Harvest: standing still on the ground (most animals, most of the time) needs no physics
+                // query: CharacterController.Move every frame was the biggest script cost with a full island.
+                if (!isMoving && !m_IsRotating && m_jumpTimer <= 0f && m_Controller.isGrounded &&
+                    Mathf.Abs(Vector3.SignedAngle(m_Transform.forward, Vector3.ProjectOnPlane(m_LastForward, Vector3.up), Vector3.up)) < m_Luft)
+                {
+                    isAir = false;
+                    animAxis = Vector2.zero;
+                    return;
+                }
                 var cameraLook = Vector3.Normalize(target - m_Transform.position);
                 var targetForward = m_LastForward;
 
@@ -287,8 +317,8 @@ namespace ithappy.Animals_FREE
         private class AnimationHandler
         {
             private readonly Animator m_Animator;
-            private readonly string m_VerticalID;
-            private readonly string m_StateID;
+            private readonly int m_VerticalID;
+            private readonly int m_StateID;
 
             private readonly float k_InputFlow = 4.5f;
 
@@ -298,17 +328,23 @@ namespace ithappy.Animals_FREE
             public AnimationHandler(Animator animator, string verticalID, string stateID)
             {
                 m_Animator = animator;
-                m_VerticalID = verticalID;
-                m_StateID = stateID;
+                // hashed once: SetFloat(string) hashes the name on every call
+                m_VerticalID = Animator.StringToHash(verticalID);
+                m_StateID = Animator.StringToHash(stateID);
             }
 
             public void Animate(in Vector2 axis, float state, float deltaTime)
             {
-                m_Animator.SetFloat(m_VerticalID, m_FlowAxis.magnitude);
-                m_Animator.SetFloat(m_StateID, Mathf.Clamp01(m_FlowState));
+                // Devils Harvest fix: the original stepped a full k_InputFlow * deltaTime toward the target every
+                // frame (via .normalized / Mathf.Sign), so it overshot and flipped around it forever: State
+                // alternated 0 <-> 0.09 and a standing animal's Vert 0.035 <-> 0.055, blending the run/walk pose
+                // in and out each frame (visible jitter). MoveTowards eases at the same speed and stops on target.
+                float step = k_InputFlow * deltaTime;
+                m_FlowAxis = Vector2.ClampMagnitude(Vector2.MoveTowards(m_FlowAxis, Vector2.ClampMagnitude(axis, 1f), step), 1f);
+                m_FlowState = Mathf.MoveTowards(m_FlowState, Mathf.Clamp01(state), step);
 
-                m_FlowAxis = Vector2.ClampMagnitude(m_FlowAxis + k_InputFlow * deltaTime * (axis - m_FlowAxis).normalized, 1f);
-                m_FlowState = Mathf.Clamp01(m_FlowState + k_InputFlow * deltaTime * Mathf.Sign(state - m_FlowState));
+                m_Animator.SetFloat(m_VerticalID, m_FlowAxis.magnitude);
+                m_Animator.SetFloat(m_StateID, m_FlowState);
             }
 
             public void AnimateIK(in Vector3 target, in LookWeight lookWeight)

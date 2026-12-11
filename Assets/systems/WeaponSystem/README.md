@@ -31,10 +31,10 @@ Handles everything the player can carry and attack with: the hotbar inventory, p
 | `Inventory/` | `WeaponInstance.cs` | One carried item plus its ammo. |
 | `Interaction/` | `IInteractable.cs` | Interface for anything the player can look at and press E on. |
 | `Unarmed/` | `FistsController.cs` | First-person fists shown with an empty slot; alternating punches. |
-| `Pickups/` | `WeaponPickup.cs` | Put on a world object to make it pick-up-able. |
+| `Pickups/` | `WeaponPickup.cs` | Put on a world object to make it pick-up-able. `WeaponPickup.SpawnWorldPickup` spawns a dropped copy (used by player drops and armed creatures). |
 | `Pickups/` | `AmmoPickup.cs` | One-use ammo box: refills the selected weapon, then disappears. |
 | `Projectiles/` | `Projectile.cs` | Stores the damage a projectile deals. |
-| `Projectiles/` | `ProjectileHit.cs` | Damages the `Creature` it hits, then destroys itself; also self-destructs after `lifetime`. |
+| `Projectiles/` | `ProjectileHit.cs` | Damages the `Creature` it hits, then destroys itself; also self-destructs after `lifetime`. With an owner set (`SetOwner`, used by armed creatures) it damages any `IDamageable`, including the player, except the owner. |
 | `BowArrow/`, `Guns/`, `Staff/` | (empty) | Reserved for weapon-type-specific scripts. |
 
 Related scripts outside this folder:
@@ -113,6 +113,23 @@ Raise **Reach** on FistsController for longer, stretchier punches. **Range** the
 - **Camera Near Clip Plane** set to 0.05, so close-up hands aren't sliced.
 
 **FirstPersonArmsIK** has the shadow's hand rotation, elbow bend and blend time.
+
+### Held-item bob and sway
+`Core/ViewModelSway.cs` is on the player camera (in `Player.prefab`). It moves the **Hand** (weapons, carried bodies) and **Fists** (fists and arms) so nothing looks glued to the screen:
+- **Walk bob:** a figure-eight about 1.8 times a second at walking pace, bigger and faster when sprinting. Its strength scales with your speed compared with `PlayerData ▸ Speed`.
+- **Breathing** when standing still.
+- **Look sway:** the item trails a little behind when you turn, then catches up.
+- **Jump and land:** the item lifts while airborne and dips when you land.
+- **Aiming:** everything drops to 15% while aiming down sights.
+
+Tune it all on the **ViewModelSway** component (bob size and frequency, sway, landing, *While Aiming*). It reads the ground state from `PlayerMovement.IsGrounded`, not `CharacterController.isGrounded`, which reads false on the player.
+
+### Carried bodies in the hands
+- **Showing in the hands:** selecting a body slot shows the creature in your hands: a copy with all its scripts, colliders and physics stripped off, frozen in its idle pose.
+- **Pose:** tune it per body on its item (`Assets/Resources/Creature Bodies/*.asset ▸ Held Position / Rotation / Scale`). It updates live in Play Mode.
+- **No fists:** the fists stay hidden and you can't punch while your hands are full.
+- **Throwing:** the Drop key throws the body as a ragdoll along where you're looking. Set how hard on **WeaponSystem ▸ Body Throw Speed** (default 6 m/s). If a wall is in the way, it starts just in front of the wall.
+- **Bodies on the ground:** the player walks through them, but you can still look at one to pick it up. Each body's draw bounds follow the ragdoll while it falls and are locked around it once it settles, so it doesn't vanish up close.
 
 ### Sound effects
 All weapon sounds play through `WeaponAudio` on the player, which sends them to the **SFX** mixer group. The **SFX** and **Master** sliders in Settings control them, and they pause with the game. Each sound slot takes a list of clips, and one is picked at random each time. Leave the list empty for silence.
