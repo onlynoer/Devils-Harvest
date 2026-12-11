@@ -37,6 +37,9 @@ public sealed class RouletteTable : MonoBehaviour
 
     public bool Spinning => wheel != null && wheel.Spinning;
 
+    /// <summary>Raised when the ball settles: true if the bet won. (The den's lights flash with it.)</summary>
+    public event System.Action<bool> Settled;
+
     private readonly List<CreatureBody> onFelt = new List<CreatureBody>();
     private float nextScan, showStakeAt;
     private string shownStake;
@@ -74,7 +77,7 @@ public sealed class RouletteTable : MonoBehaviour
         {
             Vector3 fromWheel = body.LyingAt - wheel.wheel.position;
             fromWheel.y = 0f;
-            if (fromWheel.magnitude < wheelClearance) return false;
+            if (fromWheel.magnitude < wheelClearance * transform.lossyScale.x) return false; // the table may be scaled
         }
         return true;
     }
@@ -157,6 +160,7 @@ public sealed class RouletteTable : MonoBehaviour
             SetLabel(pocket, "the house keeps your " + JoinNames(names));
         }
         showStakeAt = Time.time + resultSeconds;
+        Settled?.Invoke(won > 0);
     }
 
     // ---------------------------------------------------------------- catching thrown bodies
