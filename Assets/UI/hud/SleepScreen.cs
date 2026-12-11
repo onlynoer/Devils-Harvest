@@ -29,7 +29,7 @@ public sealed class SleepScreen : MonoBehaviour
         if (IsSleeping) return;
         if (instance == null) instance = Create();
         instance.title.text = "Day " + nextDay;
-        instance.detail.text = "you sleep through the night";
+        instance.detail.text = BloodMoon.IsBloodDay(nextDay) ? "you wake to a red sky  ·  a blood moon will rise" : "you sleep through the night";
         instance.whileAsleep = whileAsleep;
         instance.t = 0f;
         instance.woke = false;

@@ -87,7 +87,7 @@ public sealed class WorldSave : MonoBehaviour
             Vector3 at = saved.position;
             if (Physics.Raycast(at + Vector3.up * 1.5f, Vector3.down, out RaycastHit ground, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 at = ground.point;
-            item.SpawnBody(at + Vector3.up * .3f, Quaternion.Euler(0f, saved.yaw, 0f), Vector3.zero);
+            item.SpawnBody(at + Vector3.up * .3f, Quaternion.Euler(0f, saved.yaw, 0f), Vector3.zero, saved.multiplier);
         }
 
         foreach (var saved in world.drops)
@@ -152,8 +152,8 @@ public sealed class WorldSave : MonoBehaviour
 
         world.bodies.Clear();
         foreach (var body in FindObjectsByType<CreatureBody>())
-            if (body.Item != null)
-                world.bodies.Add(new SavedBody { item = body.Item.name, position = body.LyingAt, yaw = body.transform.eulerAngles.y });
+            if (body.Item != null && !body.Forfeit)
+                world.bodies.Add(new SavedBody { item = body.Item.name, position = body.LyingAt, yaw = body.transform.eulerAngles.y, multiplier = body.ValueMultiplier });
 
         world.drops.Clear();
         foreach (var pickup in FindObjectsByType<WeaponPickup>())

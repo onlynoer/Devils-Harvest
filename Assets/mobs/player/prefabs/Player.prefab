@@ -584,7 +584,7 @@ MonoBehaviour:
   rightFist: {fileID: 3320660639921044893}
   damage: 5
   range: 1.6
-  radius: 0.35
+  radius: 0.5
   punchSound:
     clips: []
     volume: 1

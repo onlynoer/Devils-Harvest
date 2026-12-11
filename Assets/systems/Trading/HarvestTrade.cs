@@ -156,6 +156,11 @@ public sealed class HarvestTrade : MonoBehaviour
     private void RestoreBodies()
     {
         Restore(progress.carriedBodies, CreatureBodyItem.ResourcesFolder, Resources.LoadAll<CreatureBodyItem>(CreatureBodyItem.ResourcesFolder));
+        foreach (var saved in progress.carriedBodies) // their roulette winnings
+        {
+            var carried = weapons.Inventory.GetSlot(saved.slot);
+            if (carried?.ItemDefinition is CreatureBodyItem) carried.ValueMultiplier = saved.multiplier;
+        }
         if (progress.carriedConsumables == null) progress.carriedConsumables = new List<CarriedBodySave>();
         // potions and ammo crates
         Restore(progress.carriedConsumables, ConsumableItem.ResourcesFolder, Resources.LoadAll<InventoryItemData>(ConsumableItem.ResourcesFolder));
@@ -202,7 +207,7 @@ public sealed class HarvestTrade : MonoBehaviour
         {
             var definition = weapons.Inventory.GetSlot(i)?.ItemDefinition;
             if (definition is CreatureBodyItem body)
-                progress.carriedBodies.Add(new CarriedBodySave { item = body.name, slot = i });
+                progress.carriedBodies.Add(new CarriedBodySave { item = body.name, slot = i, multiplier = weapons.Inventory.GetSlot(i).ValueMultiplier });
             else if (definition is ConsumableItem || definition is AmmoCrateItem || definition is DynamiteItem)
                 progress.carriedConsumables.Add(new CarriedBodySave { item = definition.name, slot = i });
         }
@@ -269,7 +274,7 @@ public sealed class HarvestTrade : MonoBehaviour
             int total = 0;
             if (weapons == null) return 0; // asked before Awake (QuotaDays runs earlier)
             for (int i = 0; i < weapons.Inventory.Capacity; i++)
-                if (weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body) total += body.meat;
+                if (weapons.Inventory.GetSlot(i) is WeaponInstance carried && carried.ItemDefinition is CreatureBodyItem body) total += body.MeatWorth(carried.ValueMultiplier);
             return total;
         }
     }
@@ -282,7 +287,7 @@ public sealed class HarvestTrade : MonoBehaviour
             int total = 0;
             if (weapons == null) return 0;
             for (int i = 0; i < weapons.Inventory.Capacity; i++)
-                if (weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body) total += body.coins;
+                if (weapons.Inventory.GetSlot(i) is WeaponInstance carried && carried.ItemDefinition is CreatureBodyItem body) total += body.CoinWorth(carried.ValueMultiplier);
             return total;
         }
     }
@@ -297,8 +302,7 @@ public sealed class HarvestTrade : MonoBehaviour
         for (int i = 0; i < weapons.Inventory.Capacity && gained < needed; i++)
         {
             if (!(weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body)) continue;
-            weapons.Inventory.Remove(i);
-            gained += body.meat;
+            gained += body.MeatWorth(weapons.Inventory.Remove(i).ValueMultiplier);
             bodies++;
         }
         if (bodies == 0) return 0;
@@ -315,8 +319,7 @@ public sealed class HarvestTrade : MonoBehaviour
         for (int i = 0; i < weapons.Inventory.Capacity; i++)
         {
             if (!(weapons.Inventory.GetSlot(i)?.ItemDefinition is CreatureBodyItem body)) continue;
-            weapons.Inventory.Remove(i);
-            gained += body.coins;
+            gained += body.CoinWorth(weapons.Inventory.Remove(i).ValueMultiplier);
             bodies++;
         }
         if (bodies == 0) return 0;

@@ -104,10 +104,10 @@ public sealed class NightSpawner : MonoBehaviour
         float deep = IslandNight.DeepValue; // the day is over: more of them, coming faster, and every one hunting
         float hard = QuotaDays.Difficulty; // later days bring more of them, faster
         int cap = Mathf.RoundToInt(Mathf.Lerp(maxAlive.x, maxAlive.y, depth) * (corrupted ? 1.4f : 1f) * Mathf.Lerp(1f, deepCrowdScale, deep)
-                                   * Mathf.Lerp(1f, lastDayCrowdScale, hard));
+                                   * Mathf.Lerp(1f, lastDayCrowdScale, hard) * BloodMoon.NightCrowd);
         if (alive.Count >= cap || Time.time < nextSpawnAt) return;
         nextSpawnAt = Time.time + Mathf.Lerp(spawnEvery.x, spawnEvery.y, depth) * (corrupted ? .5f : 1f) * Random.Range(.75f, 1.25f) / Mathf.Lerp(1f, deepRateScale, deep)
-                      / Mathf.Lerp(1f, lastDayRateScale, hard);
+                      / Mathf.Lerp(1f, lastDayRateScale, hard) / BloodMoon.NightRate;
         if (Near(safeZones, at, safeRadius * .6f)) return; // resting at camp: nothing crowds in
 
         if (!FindSpawnPoint(at, out Vector3 point)) return;
@@ -116,7 +116,7 @@ public sealed class NightSpawner : MonoBehaviour
         EnemyBrain e = Instantiate(prefab, point, Quaternion.LookRotation(Flat(at - point)));
         e.name = prefab.name + " (Night)";
         alive.Add(e);
-        if (Random.value < huntChance * Mathf.Lerp(.6f, 1.2f, depth) + deep + lastDayHuntBonus * hard)
+        if (Random.value < huntChance * Mathf.Lerp(.6f, 1.2f, depth) + deep + lastDayHuntBonus * hard + BloodMoon.NightHunt)
             StartCoroutine(HuntSoon(e));
         if (logSpawns) Debug.Log("[Night] spawned " + e.name + " at " + point + " (" + alive.Count + "/" + cap + ")", e);
     }

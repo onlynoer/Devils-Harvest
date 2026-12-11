@@ -17,7 +17,7 @@ public sealed class OfferingTracker : MonoBehaviour
     [SerializeField] private OfferingSeal seal;
     [SerializeField] private AudioSource voice;
     private float revealTime, payoffTime, dawnTime, shownFill = -1f;
-    private bool lastMet, lastExpanded, lastDeep;
+    private bool lastMet, lastExpanded, lastDeep, lastBlood;
     private int lastOffered = -1, lastCarried = -1, lastCoins = -1, lastDay = -1;
 
     private const float RevealSeconds = 2.65f, DawnSeconds = 1.6f, Width = 748f;
@@ -199,12 +199,12 @@ public sealed class OfferingTracker : MonoBehaviour
 
         bool expanded = compact < .95f;
         if (lastOffered == day.Offered && lastCarried == day.Carried && lastCoins == day.Coins && lastDay == day.Day &&
-            lastExpanded == expanded && lastDeep == deep && lastMet == day.Met) return;
+            lastExpanded == expanded && lastDeep == deep && lastMet == day.Met && lastBlood == BloodMoon.Today) return;
         lastOffered = day.Offered; lastCarried = day.Carried; lastCoins = day.Coins; lastDay = day.Day;
-        lastExpanded = expanded; lastDeep = deep;
+        lastExpanded = expanded; lastDeep = deep; lastBlood = BloodMoon.Today;
 
-        heading.text = day.Won ? "FIFTY DAYS" : $"DAY {day.Day}";
-        heading.color = deep ? new Color(1, .57f, .40f) : Gold;
+        heading.text = day.Won ? "FIFTY DAYS" : lastBlood ? $"DAY {day.Day}  ·  BLOOD MOON" : $"DAY {day.Day}";
+        heading.color = lastBlood ? new Color(1f, .28f, .22f) : deep ? new Color(1, .57f, .40f) : Gold;
         demand.text =
             day.Won ? "The devil is satisfied. You survived." :
             day.Met ? (expanded ? "The devil is satisfied" : $"Quota paid. Day {day.Day + 1} comes at dawn") :

@@ -27,6 +27,8 @@ public sealed class QuotaDays : MonoBehaviour
     public static float Difficulty => Current != null && Current.HasClock ? Current.DayDifficulty : 0f;
     /// <summary>Raised when a new day starts (the new day number).</summary>
     public event Action<int> NewDay;
+    /// <summary>Raised when the day's quota is met at the altar.</summary>
+    public event Action QuotaMet;
 
     private SaveProgress progress;
     private HarvestTrade trade;
@@ -104,9 +106,11 @@ public sealed class QuotaDays : MonoBehaviour
     public void Offer(int meat)
     {
         if (progress == null || meat <= 0) return;
+        bool wasMet = Met;
         progress.meatOffered += meat;
         if (Met) progress.firstQuotaResult = Day >= LastDay ? WonResult : MetResult;
         SaveGameService.SaveActive();
+        if (Met && !wasMet) QuotaMet?.Invoke();
     }
 
     /// <summary>Starts the next day at sunrise (also used by tests). Unspent meat, coins and bodies carry over.</summary>

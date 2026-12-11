@@ -44,12 +44,17 @@ public sealed class CreatureBodyItem : InventoryItemData
     [Tooltip("Size while held. Bodies are shrunk so they don't fill the screen.")]
     [Min(.01f)] public float heldScale = .45f;
 
+    /// <summary>Meat this body gives at the altar today, times its <paramref name="multiplier"/> (roulette winnings).</summary>
+    public int MeatWorth(int multiplier = 1) => BloodMoon.Pay(meat * Mathf.Max(1, multiplier));
+    /// <summary>Coins the dealer pays for this body today, times its <paramref name="multiplier"/>.</summary>
+    public int CoinWorth(int multiplier = 1) => BloodMoon.Pay(coins * Mathf.Max(1, multiplier));
+
     public override GameObject ModelPrefab => bodyPrefab != null ? bodyPrefab : base.ModelPrefab;
 
     public override void PrepareIconModel(GameObject model) => CreatureVariantLook.Apply(model, Variant, scale: false);
 
     /// <summary>Spawns this body as a ragdoll at the given spot (e.g. when the player drops it).</summary>
-    public Creature SpawnBody(Vector3 position, Quaternion rotation, Vector3 throwVelocity)
+    public Creature SpawnBody(Vector3 position, Quaternion rotation, Vector3 throwVelocity, int valueMultiplier = 1)
     {
         if (bodyPrefab == null) return null;
         GameObject spawned;
@@ -68,6 +73,7 @@ public sealed class CreatureBodyItem : InventoryItemData
             if (variant.aura != CreatureAura.None) CreatureVariantAbilities.BuildAura(spawned.transform, variant);
         }
         creature.BecomeBody(throwVelocity, poseFirst: true);
+        if (creature.TryGetComponent(out CreatureBody body)) body.ValueMultiplier = valueMultiplier;
         return creature;
     }
 }

@@ -18,13 +18,45 @@ public sealed class SecretBanner : MonoBehaviour
     [SerializeField] private TMP_Text title, detail;
     private float shownAt = -99f;
 
+    /// <summary>Raised when a secret variant is announced (the music plays its sting).</summary>
+    public static event System.Action SecretShown;
+
     public static void Show(string variantName, int coins)
     {
+        ShowMessage(variantName, coins > 0 ? "SECRET FOUND  ·  its body sells for " + coins + " coins" : "SECRET FOUND");
+        SecretShown?.Invoke();
+    }
+
+    /// <summary>Shows the banner with any title and line (events such as the Blood Moon use it too).</summary>
+    public static void ShowMessage(string heading, string line)
+    {
         if (instance == null) instance = Create();
-        instance.title.text = variantName;
-        instance.detail.text = coins > 0 ? "SECRET FOUND  ·  its body sells for " + coins + " coins" : "SECRET FOUND";
+        instance.title.text = heading;
+        instance.detail.text = line;
+        instance.FitToText();
         instance.shownAt = Time.unscaledTime;
         instance.gameObject.SetActive(true);
+    }
+
+    private const float MinWidth = 720f, MaxWidth = 1500f, Padding = 80f;
+
+    /// <summary>
+    /// Widens the banner to fit its lines (a long event line used to wrap out of the box), and shrinks the text a
+    /// little if even the widest banner isn't enough.
+    /// </summary>
+    private void FitToText()
+    {
+        var rect = (RectTransform)transform;
+        foreach (var text in new[] { title, detail })
+        {
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.enableAutoSizing = true;
+            text.fontSizeMax = text == title ? 52f : 22f;
+            text.fontSizeMin = text.fontSizeMax * .6f;
+        }
+        float needed = Mathf.Max(title.GetPreferredValues(title.text, 9999f, 100f).x * title.fontSizeMax / Mathf.Max(1f, title.fontSize),
+                                 detail.GetPreferredValues(detail.text, 9999f, 100f).x * detail.fontSizeMax / Mathf.Max(1f, detail.fontSize));
+        rect.sizeDelta = new Vector2(Mathf.Clamp(needed + Padding, MinWidth, MaxWidth), rect.sizeDelta.y);
     }
 
     private void Update()

@@ -43,7 +43,7 @@ public sealed class LurkerDirector : MonoBehaviour
     public LurkerStalker Current => active.Count > 0 ? active[0] : null;
     /// <summary>How many Lurkers hunt today.</summary>
     public int TodaysLurkers => clock != null && clock.HasClock
-        ? Mathf.Min(maxLurkers, 1 + (clock.Day - 1) / extraLurkerEveryDays) : 1;
+        ? Mathf.Min(maxLurkers, 1 + (clock.Day - 1) / extraLurkerEveryDays + BloodMoon.ExtraLurkers) : 1;
 
     private readonly List<LurkerStalker> active = new List<LurkerStalker>();
     private QuotaDays clock;

@@ -13,6 +13,10 @@ public sealed class BossMusic : MonoBehaviour
     [SerializeField, Min(0f)] private float fadeOutSeconds = 4f;
     [Tooltip("Volume (of the source's own) while the boss is enraged.")]
     [SerializeField, Range(1f, 1.5f)] private float enragedBoost = 1.2f;
+    [Tooltip("Played as the fight music fades on victory.")]
+    public AudioClip victorySting;
+    [Tooltip("Plays the victory sting (made at runtime if empty).")]
+    [SerializeField] private AudioSource stingSource;
 
     private AudioSource source;
     private float level, fade, target;
@@ -33,6 +37,13 @@ public sealed class BossMusic : MonoBehaviour
     private void Start()
     {
         SettingsManager.Route(source, AudioChannel.Music);
+        if (stingSource == null)
+        {
+            stingSource = gameObject.AddComponent<AudioSource>();
+            stingSource.playOnAwake = false;
+            stingSource.spatialBlend = 0f;
+        }
+        SettingsManager.Route(stingSource, AudioChannel.Music);
         if (encounter != null) OnStage(encounter.CurrentStage); // the fight may already be on
     }
 
@@ -43,6 +54,12 @@ public sealed class BossMusic : MonoBehaviour
             case BossEncounter.Stage.Fight: target = 1f; break;
             case BossEncounter.Stage.Enraged: target = enragedBoost; break;
             default: target = 0f; break; // waiting, victory, defeat
+        }
+        if (stage == BossEncounter.Stage.Victory && victorySting != null && stingSource != null)
+        {
+            stingSource.clip = victorySting;
+            stingSource.volume = level;
+            stingSource.Play();
         }
         if (target > 0f && !source.isPlaying && source.clip != null) source.Play();
     }

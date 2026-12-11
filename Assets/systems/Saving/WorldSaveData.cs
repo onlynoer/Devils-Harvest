@@ -47,6 +47,8 @@ public sealed class SavedBody
     public string item;
     public Vector3 position;
     public float yaw;
+    /// <summary>Its worth multiplier (roulette winnings).</summary>
+    public int multiplier = 1;
 }
 
 [Serializable]

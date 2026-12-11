@@ -56,7 +56,7 @@ public sealed class CreatureVariantAbilities : MonoBehaviour
         if (glowLight != null) glowLight.enabled = false;
         if (aura != null) { var emission = aura.emission; emission.rateOverTimeMultiplier *= .35f; } // a fading shimmer on the body
         CreatureBodyItem bodyItem = dead.BodyItem;
-        SecretBanner.Show(variant.label, bodyItem != null ? bodyItem.coins : 0);
+        SecretBanner.Show(variant.label, bodyItem != null ? BloodMoon.Pay(bodyItem.coins) : 0);
         if (variant.explodesOnDeath) LightFuse();
         enabled = false;
     }

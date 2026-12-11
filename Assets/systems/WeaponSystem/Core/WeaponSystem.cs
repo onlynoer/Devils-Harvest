@@ -310,7 +310,7 @@ public sealed class WeaponSystem : MonoBehaviour
             Vector3 flat = Vector3.ProjectOnPlane(look, Vector3.up);
             if (flat.sqrMagnitude < .01f) flat = transform.forward;
             Quaternion sideways = Quaternion.LookRotation(Vector3.Cross(Vector3.up, flat.normalized), Vector3.up);
-            body.SpawnBody(throwFrom, sideways, look * bodyThrowSpeed + Vector3.up * 1.5f);
+            body.SpawnBody(throwFrom, sideways, look * bodyThrowSpeed + Vector3.up * 1.5f, item.ValueMultiplier);
             return null;
         }
 

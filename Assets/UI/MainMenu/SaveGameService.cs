@@ -42,6 +42,8 @@ public sealed class CarriedBodySave
 {
     public string item;
     public int slot;
+    /// <summary>A body's worth multiplier (roulette winnings).</summary>
+    public int multiplier = 1;
 }
 
 [Serializable]

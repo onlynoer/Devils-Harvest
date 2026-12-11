@@ -115,7 +115,7 @@ public class Creature : MonoBehaviour, IDamageable
             ActiveSecret = secrets[forceSecretIndex];
         else
             foreach (CreatureSecret secret in secrets)
-                if (secret != null && UnityEngine.Random.value < secret.chance) { ActiveSecret = secret; break; }
+                if (secret != null && UnityEngine.Random.value < secret.chance * BloodMoon.SecretChance) { ActiveSecret = secret; break; }
 
         if (ActiveSecret == null) return;
         // looks first, so a carried gun keeps its own

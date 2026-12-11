@@ -24,6 +24,32 @@ public sealed class CreatureBody : MonoBehaviour, IInteractable
     public Vector3 LyingAt => parts != null && parts.Count > 0 && parts[0] != null ? parts[0].position : transform.position;
     public string DisplayName => Item != null ? Item.DisplayName : name;
 
+    /// <summary>The ragdoll's rigidbodies.</summary>
+    public IReadOnlyList<Rigidbody> Parts => parts;
+    /// <summary>True once the ragdoll has stopped moving.</summary>
+    public bool AtRest
+    {
+        get
+        {
+            if (parts == null) return true;
+            foreach (var rb in parts)
+                if (rb != null && !rb.isKinematic && rb.linearVelocity.sqrMagnitude > .09f) return false;
+            return true;
+        }
+    }
+
+    /// <summary>Every body in the world (may include destroyed ones: null-check).</summary>
+    public static IEnumerable<CreatureBody> All => Bodies;
+    /// <summary>Its worth multiplier (won at the roulette table); carried over to the hotbar and back.</summary>
+    public int ValueMultiplier { get => Mathf.Max(1, valueMultiplier); set => valueMultiplier = Mathf.Max(1, value); }
+    private int valueMultiplier = 1;
+    public int MeatWorth => Item != null ? Item.MeatWorth(ValueMultiplier) : 0;
+    public int CoinWorth => Item != null ? Item.CoinWorth(ValueMultiplier) : 0;
+    /// <summary>Riding on a roulette spin: can't be picked up until it's settled.</summary>
+    public bool Staked { get; set; }
+    /// <summary>Lost (e.g. to the roulette house) and about to vanish: not saved.</summary>
+    public bool Forfeit { get; set; }
+
     public void Setup(CreatureBodyItem item, List<Rigidbody> ragdoll)
     {
         Item = item;
@@ -53,16 +79,44 @@ public sealed class CreatureBody : MonoBehaviour, IInteractable
 
     public string GetPrompt(WeaponSystem user)
     {
-        if (Item == null) return null;
+        if (Item == null || Forfeit) return null;
+        if (Staked) return DisplayName + " is riding on the wheel";
         if (!user.Inventory.HasFreeSlot) return "Hotbar full";
-        return "pick up " + DisplayName + (Item.meat > 0 ? " (" + Item.meat + " meat)" : "");
+        string worth = Item.meat > 0 ? MeatWorth + " meat" : "";
+        if (ValueMultiplier > 1) worth = "x" + ValueMultiplier + " · " + worth + " · " + CoinWorth + " coins";
+        return "pick up " + DisplayName + (worth.Length > 0 ? " (" + worth + ")" : "");
     }
 
-    public bool CanInteract(WeaponSystem user) => Item != null && user.Inventory.HasFreeSlot;
+    public bool CanInteract(WeaponSystem user) => Item != null && !Staked && !Forfeit && user.Inventory.HasFreeSlot;
 
     public void Interact(WeaponSystem user)
     {
         if (!CanInteract(user) || !user.Inventory.TryAdd(Item)) return;
+        user.Inventory.Selected.ValueMultiplier = ValueMultiplier; // TryAdd selects the slot it filled
+        Destroy(gameObject);
+    }
+
+    /// <summary>Sinks the body down through whatever it's lying on and removes it (the roulette house taking it).</summary>
+    public void SinkAway(float seconds)
+    {
+        Forfeit = true;
+        StopAllCoroutines();
+        StartCoroutine(Sink(seconds));
+    }
+
+    private IEnumerator Sink(float seconds)
+    {
+        foreach (var rb in GetComponentsInChildren<Rigidbody>())
+            if (rb != null) rb.isKinematic = true;
+        foreach (var piece in GetComponentsInChildren<Collider>()) piece.enabled = false;
+        foreach (var skin in skins) if (skin != null) skin.updateWhenOffscreen = true;
+        Vector3 from = transform.position;
+        for (float t = 0f; t < seconds; t += Time.deltaTime)
+        {
+            float k = t / seconds;
+            transform.position = from + Vector3.down * (.6f * k * k) + Random.insideUnitSphere * .01f * (1f - k);
+            yield return null;
+        }
         Destroy(gameObject);
     }
 

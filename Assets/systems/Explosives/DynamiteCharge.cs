@@ -42,7 +42,6 @@ public sealed class DynamiteCharge : MonoBehaviour
     public bool placedInScene;
 
     private static readonly List<DynamiteCharge> All = new List<DynamiteCharge>();
-    private static readonly Collider[] Hits = new Collider[64];
     private static AudioClip hiss;
 
     private float explodeAt = -1f;
@@ -114,108 +113,28 @@ public sealed class DynamiteCharge : MonoBehaviour
         Vector3 centre = transform.position;
 
         if (explosionFx != null) Destroy(Instantiate(explosionFx, centre, Quaternion.identity), 5f);
-        PlayBang(centre);
-        CameraShake.Shake(centre, .9f, radius * 3.5f);
-
-        // damage: once per target, falling off with distance, reduced through cover
-        var damaged = new HashSet<IDamageable>();
-        int count = Physics.OverlapSphereNonAlloc(centre, radius, Hits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < count; i++)
-        {
-            var hit = Hits[i];
-            if (hit == null || hit.transform.IsChildOf(transform)) continue;
-            var target = hit.GetComponentInParent<IDamageable>();
-            if (target == null || !target.IsAlive || !damaged.Add(target)) continue;
-            var targetComponent = (Component)target;
-            Vector3 point = hit.ClosestPoint(centre);
-            float distance = Vector3.Distance(centre, point);
-            float amount = Mathf.Lerp(damage, edgeDamage, Mathf.Clamp01(distance / radius));
-            if (Blocked(centre, point, targetComponent.transform)) amount *= throughCover;
-            if (target is Player) amount *= playerShare;
-            Vector3 direction = (targetComponent.transform.position - centre).normalized;
-            target.ApplyDamage(new DamageInfo(amount, direction, owner));
-            Knock(targetComponent, centre, distance, amount / Mathf.Max(1f, target is Player ? damage * playerShare : damage));
-        }
-
-        // shove anything loose: dropped items, and the ragdolls of anything the blast just killed
-        count = Physics.OverlapSphereNonAlloc(centre, radius, Hits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        var pushed = new HashSet<Rigidbody>();
-        for (int i = 0; i < count; i++)
-        {
-            var body = Hits[i] != null ? Hits[i].attachedRigidbody : null;
-            if (body == null || body.isKinematic || !pushed.Add(body) || body.transform.IsChildOf(transform)) continue;
-            body.AddExplosionForce(force, centre, radius, .6f, ForceMode.VelocityChange);
-        }
-
-        // chain: other dynamite in range goes off a moment later, nearest first
-        foreach (var other in All.ToArray())
-        {
-            if (other == null || other == this || other.exploded || !other.gameObject.activeInHierarchy) continue;
-            float distance = Vector3.Distance(centre, other.transform.position);
-            if (distance <= radius) other.Ignite(chainFuse + distance * .03f, owner);
-        }
-
+        Explosion.PlayBang(centre, explosionSound, "Dynamite Bang");
+        Explosion.Detonate(centre, Blast, owner, transform); // damage, knockback, shove, and a chain to other sticks
         Destroy(gameObject);
     }
 
-    /// <summary>
-    /// Throws a living target away from the blast. The player gets a shove and a hop; creatures are carried along
-    /// by <see cref="ExplosionKnockback"/> (their AI keeps steering, so it looks like a stagger, not a teleport).
-    /// <paramref name="strength"/> is the share of full damage dealt (less through cover).
-    /// </summary>
-    private void Knock(Component target, Vector3 centre, float distance, float strength)
+    /// <summary>This stick's blast, from its inspector values.</summary>
+    public BlastSettings Blast => new BlastSettings
     {
-        if (target == null || knockback <= 0f) return;
-        Vector3 away = target.transform.position - centre;
-        away.y = 0f;
-        if (away.sqrMagnitude < .0001f)
+        radius = radius, damage = damage, edgeDamage = edgeDamage, playerShare = playerShare, throughCover = throughCover,
+        force = force, knockback = knockback, knockUp = knockUp, playerKnockback = playerKnockback,
+    };
+
+    /// <summary>Sets off every other stick within <paramref name="radius"/> a moment later, nearest first (a rippling chain).</summary>
+    public static void SetOffAround(Vector3 centre, float radius, GameObject owner, Transform except = null)
+    {
+        foreach (var other in All.ToArray())
         {
-            Vector2 random = Random.insideUnitCircle.normalized;
-            away = new Vector3(random.x, 0f, random.y);
+            if (other == null || other.exploded || !other.gameObject.activeInHierarchy) continue;
+            if (except != null && other.transform == except) continue;
+            float distance = Vector3.Distance(centre, other.transform.position);
+            if (distance <= radius) other.Ignite(other.chainFuse + distance * .03f, owner);
         }
-        away.Normalize();
-        float speed = knockback * Mathf.Lerp(1f, .5f, Mathf.Clamp01(distance / radius)) * Mathf.Clamp(strength, .5f, 1f);
-
-        if (target is Player && target.TryGetComponent(out PlayerMovement movement))
-        {
-            float shove = speed * playerKnockback;
-            movement.AddKnockback(away * shove * (1f - knockUp) + Vector3.up * Mathf.Min(shove * knockUp, 7f));
-            return;
-        }
-        if (target is Creature creature && !creature.IsAlive) return; // killed: its ragdoll is thrown below
-        if (!target.TryGetComponent(out CharacterController controller) || !controller.enabled) return;
-        // a boss-sized creature barely budges; a chicken goes flying
-        float size = Mathf.Max(1f, controller.height * Mathf.Max(target.transform.lossyScale.y, .01f));
-        float heft = Mathf.Clamp(1.8f / size, .15f, 1.2f);
-        ExplosionKnockback.Apply(controller, (away * (1f - knockUp) + Vector3.up * knockUp) * speed * heft);
-    }
-
-    private static bool Blocked(Vector3 from, Vector3 to, Transform target)
-    {
-        Vector3 delta = to - from;
-        if (delta.sqrMagnitude < .01f) return false;
-        if (!Physics.Raycast(from, delta.normalized, out RaycastHit blocker, delta.magnitude - .05f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            return false;
-        return !blocker.transform.IsChildOf(target) && blocker.rigidbody == null;
-    }
-
-    private void PlayBang(Vector3 at)
-    {
-        AudioClip clip = explosionSound?.PickClip();
-        if (clip == null) return;
-        var bang = new GameObject("Dynamite Bang");
-        bang.transform.position = at;
-        var source = bang.AddComponent<AudioSource>();
-        SettingsManager.Route(source, AudioChannel.SFX);
-        source.clip = clip;
-        source.volume = explosionSound.volume;
-        source.pitch = explosionSound.PickPitch();
-        source.spatialBlend = 1f;
-        source.rolloffMode = AudioRolloffMode.Linear;
-        source.minDistance = 4f;
-        source.maxDistance = 90f;
-        source.Play();
-        Destroy(bang, clip.length / Mathf.Max(.1f, source.pitch) + .2f);
     }
 
     // ---------------------------------------------------------------- the fuse's hiss (an asset; synthesized only as a fallback)
