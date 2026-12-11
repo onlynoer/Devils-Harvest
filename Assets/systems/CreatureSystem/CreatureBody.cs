@@ -20,6 +20,8 @@ public sealed class CreatureBody : MonoBehaviour, IInteractable
     private SkinnedMeshRenderer[] skins = new SkinnedMeshRenderer[0];
 
     public CreatureBodyItem Item { get; private set; }
+    /// <summary>Where the body actually lies (its ragdoll's first bone; the root stays where the creature stood).</summary>
+    public Vector3 LyingAt => parts != null && parts.Count > 0 && parts[0] != null ? parts[0].position : transform.position;
     public string DisplayName => Item != null ? Item.DisplayName : name;
 
     public void Setup(CreatureBodyItem item, List<Rigidbody> ragdoll)

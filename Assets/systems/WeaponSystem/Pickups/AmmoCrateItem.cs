@@ -19,7 +19,7 @@ public sealed class AmmoCrateItem : InventoryItemData
     [Tooltip("How hard it's tossed forward when dropped (m/s).")]
     [Min(0f)] public float dropSpeed = 2.5f;
 
-    /// <summary>Spawns the crate in the world as a usable ammo crate (not saved: it's for using there and then).</summary>
+    /// <summary>Spawns the crate in the world as a usable ammo crate (saved with the world, see WorldSave).</summary>
     public AmmoPickup SpawnCrate(Vector3 position, Quaternion rotation, Vector3 velocity)
     {
         if (ModelPrefab == null) return null;

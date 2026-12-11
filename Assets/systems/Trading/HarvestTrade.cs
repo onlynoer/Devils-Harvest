@@ -159,6 +159,26 @@ public sealed class HarvestTrade : MonoBehaviour
         if (progress.carriedConsumables == null) progress.carriedConsumables = new List<CarriedBodySave>();
         // potions and ammo crates
         Restore(progress.carriedConsumables, ConsumableItem.ResourcesFolder, Resources.LoadAll<InventoryItemData>(ConsumableItem.ResourcesFolder));
+        // everything else: weapons found on the island, loot guns
+        if (progress.carriedItems == null) progress.carriedItems = new List<CarriedItemSave>();
+        foreach (var saved in progress.carriedItems)
+        {
+            var item = SaveCatalog.Find(saved.item);
+            if (item != null) weapons.Inventory.TryAdd(item, saved.ammo, saved.reserve, saved.origin, saved.slot);
+            else Debug.LogWarning("Saved item '" + saved.item + "' is not in the Save Catalog");
+        }
+    }
+
+    /// <summary>
+    /// Hotbar weapons the dealer and field-gun records don't already cover: guns with an origin are tracked by those
+    /// records, and the dealer's own items come back from his.
+    /// </summary>
+    private bool SavedAsCarriedItem(WeaponInstance item)
+    {
+        if (!(item.ItemDefinition is WeaponData weapon)) return false;
+        if (string.IsNullOrEmpty(item.OriginId)) return true;
+        if (weapon.useType == WeaponUseType.Gun) return false;
+        return progress.dealerWeapons.Find(owned => owned.id == item.OriginId) == null;
     }
 
     /// <summary>Puts saved hotbar items (bodies, potions) back in their slots, finding them by asset name.</summary>
@@ -185,6 +205,17 @@ public sealed class HarvestTrade : MonoBehaviour
                 progress.carriedBodies.Add(new CarriedBodySave { item = body.name, slot = i });
             else if (definition is ConsumableItem || definition is AmmoCrateItem || definition is DynamiteItem)
                 progress.carriedConsumables.Add(new CarriedBodySave { item = definition.name, slot = i });
+        }
+        if (progress.carriedItems == null) progress.carriedItems = new List<CarriedItemSave>();
+        progress.carriedItems.Clear();
+        for (int i = 0; i < weapons.Inventory.Capacity; i++)
+        {
+            var item = weapons.Inventory.GetSlot(i);
+            if (item == null || !SavedAsCarriedItem(item)) continue;
+            progress.carriedItems.Add(new CarriedItemSave
+            {
+                item = item.ItemDefinition.name, slot = i, ammo = item.LoadedAmmo, reserve = item.ReserveAmmo, origin = item.OriginId,
+            });
         }
         progress.equippedDealerId = weapons.Inventory.Selected?.OriginId;
         for (int i = 0; i < weapons.Inventory.Capacity; i++)

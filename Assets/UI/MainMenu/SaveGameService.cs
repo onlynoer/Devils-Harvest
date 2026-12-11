@@ -28,6 +28,10 @@ public sealed class SaveProgress
     public List<CarriedBodySave> carriedBodies = new List<CarriedBodySave>();
     /// <summary>Potions in the hotbar (ConsumableItem asset names, under Resources/Consumables).</summary>
     public List<CarriedBodySave> carriedConsumables = new List<CarriedBodySave>();
+    /// <summary>Other hotbar items: weapons found on the island, loot guns (names from the Save Catalog).</summary>
+    public List<CarriedItemSave> carriedItems = new List<CarriedItemSave>();
+    /// <summary>Per scene: the player's spot, animals, enemies, bodies and items lying around (see WorldSave).</summary>
+    public List<SceneWorldSave> worlds = new List<SceneWorldSave>();
     // Game systems can serialize additional versioned progress here without changing this save format.
     public string customData = "{}";
 }
@@ -259,6 +263,8 @@ public static class SaveGameService
             // The Boss Arena is a trip, not a place to continue from: quitting mid-fight resumes on the Island.
             if (scene.name == "MainMenu" || scene.name == "BossArena" || activeSave == null) return;
             if (activeSave.progress == null) activeSave.progress = new SaveProgress();
+            // positions, animals, bodies and dropped items (restored now, saved from now on)
+            if (FindAnyObjectByType<Player>() != null) WorldSave.Attach(scene);
             activeSave.progress.currentScene = scene.name;
             SaveActive();
         }

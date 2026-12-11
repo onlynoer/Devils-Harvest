@@ -13,6 +13,11 @@ public class Creature : MonoBehaviour, IDamageable
 
     /// <summary>Set while a dropped body item spawns its creature, so it starts dead instead of alive.</summary>
     public static bool SpawningBody { get; set; }
+    /// <summary>Set while a saved creature is respawned: the secret it had (-1 none) instead of a fresh roll.</summary>
+    public static int RestoringSecret { get; set; } = NoRestore;
+    public const int NoRestore = int.MinValue;
+    /// <summary>Index of <see cref="ActiveSecret"/> in its CreatureData's secrets, or -1.</summary>
+    public int SecretIndex => ActiveSecret != null && creatureData != null ? System.Array.IndexOf(creatureData.secrets, ActiveSecret) : -1;
 
     public CreatureAudio Sounds { get; private set; }
     /// <summary>The secret rolled at spawn, or null.</summary>
@@ -102,7 +107,11 @@ public class Creature : MonoBehaviour, IDamageable
         CreatureSecret[] secrets = creatureData.secrets;
         if (secrets == null || secrets.Length == 0) return;
 
-        if (forceSecretIndex >= 0 && forceSecretIndex < secrets.Length)
+        if (RestoringSecret != NoRestore)
+        {
+            if (RestoringSecret >= 0 && RestoringSecret < secrets.Length) ActiveSecret = secrets[RestoringSecret];
+        }
+        else if (forceSecretIndex >= 0 && forceSecretIndex < secrets.Length)
             ActiveSecret = secrets[forceSecretIndex];
         else
             foreach (CreatureSecret secret in secrets)
@@ -116,6 +125,12 @@ public class Creature : MonoBehaviour, IDamageable
             gameObject.AddComponent<CreatureVariantAbilities>().Setup(this, ActiveSecret);
         if (ActiveSecret.weapon != null)
             gameObject.AddComponent<ArmedCreature>().Setup(ActiveSecret);
+    }
+
+    /// <summary>Sets health straight to a saved value (loading a game).</summary>
+    public void RestoreHealth(float health)
+    {
+        if (IsAlive) currentHealth = Mathf.Clamp(health, 1f, MaxHealth);
     }
 
     /// <summary>Restores health (never past the maximum). Does nothing to a dead creature.</summary>

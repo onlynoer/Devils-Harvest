@@ -17,6 +17,7 @@ public class AmmoPickup : MonoBehaviour, IInteractable
 
     /// <summary>Called on a crate dropped from the hotbar, before Start: it isn't part of the saved scene.</summary>
     public void MarkDropped() => dropped = true;
+    public bool Dropped => dropped;
 
     private void Start()
     {

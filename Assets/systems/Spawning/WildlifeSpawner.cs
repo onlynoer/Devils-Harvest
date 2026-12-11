@@ -53,6 +53,7 @@ public sealed class WildlifeSpawner : MonoBehaviour
     private Camera view;
     private Terrain terrain;
     private float nextCheck;
+    private bool restored;
 
     /// <summary>Living animals of every species.</summary>
     public int AliveCount
@@ -64,6 +65,7 @@ public sealed class WildlifeSpawner : MonoBehaviour
     {
         terrain = Terrain.activeTerrain;
         player = FindAnyObjectByType<Player>();
+        if (restored) return; // a loaded game brought its own animals back
         foreach (Species s in species)
         {
             int guard = 0;
@@ -90,6 +92,35 @@ public sealed class WildlifeSpawner : MonoBehaviour
                 s.nextSpawnAt = Time.time + delay * .5f;
             }
         }
+    }
+
+    /// <summary>Saves every living animal (WorldSave).</summary>
+    public void Capture(System.Collections.Generic.List<SavedCreature> into)
+    {
+        for (int i = 0; i < species.Length; i++)
+            foreach (Creature c in species[i].alive)
+                if (SaveUtil.Record(c, i) is SavedCreature saved) into.Add(saved);
+    }
+
+    /// <summary>
+    /// Puts saved animals back instead of stocking the island afresh (call before Start). Species short of their
+    /// numbers refill later, out of sight, as if those animals had been hunted.
+    /// </summary>
+    public void Restore(System.Collections.Generic.List<SavedCreature> saved)
+    {
+        restored = true;
+        foreach (SavedCreature record in saved)
+        {
+            if (record.group < 0 || record.group >= species.Length) continue;
+            Species s = species[record.group];
+            if (s.prefab == null) continue;
+            GameObject go = SaveUtil.Respawn(s.prefab, record, transform);
+            go.name = s.prefab.name;
+            SpawnUtil.CullOffscreenAnimation(go);
+            Creature c = go.GetComponentInChildren<Creature>();
+            if (c != null) s.alive.Add(c);
+        }
+        foreach (Species s in species) s.nextSpawnAt = Time.time + respawnDelay * .5f;
     }
 
     /// <summary>How many of this species the island holds today.</summary>

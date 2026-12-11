@@ -88,6 +88,12 @@ public class Player : MonoBehaviour, IDamageable
         }
     }
 
+    /// <summary>Sets health straight to a saved value (loading a game).</summary>
+    public void RestoreHealth(float health)
+    {
+        if (IsAlive) currentHealth = Mathf.Clamp(health, 1f, MaxHealth);
+    }
+
     /// <summary>Restores health (capped at max). Ignored while dead.</summary>
     public void Heal(float amount)
     {

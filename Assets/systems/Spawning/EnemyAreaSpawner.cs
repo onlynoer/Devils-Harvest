@@ -34,10 +34,12 @@ public sealed class EnemyAreaSpawner : MonoBehaviour
     private Player player;
     private Camera view;
     private float nextCheck;
+    private bool restored;
 
     private void Start()
     {
         player = FindAnyObjectByType<Player>();
+        if (restored) return; // a loaded game brought its own keepers back
         foreach (Keeper k in keepers)
             for (int i = 0; i < Cap(k); i++) Spawn(k, false);
     }
@@ -67,6 +69,31 @@ public sealed class EnemyAreaSpawner : MonoBehaviour
     }
 
     /// <summary>How many of this keeper guard the area today.</summary>
+    /// <summary>Saves every living keeper (WorldSave). <paramref name="group"/> tells this spawner's apart.</summary>
+    public void Capture(System.Collections.Generic.List<SavedCreature> into, int group)
+    {
+        for (int i = 0; i < keepers.Length; i++)
+            foreach (EnemyBrain e in keepers[i].alive)
+                if (e != null && SaveUtil.Record(e.GetComponent<Creature>(), group * 100 + i) is SavedCreature saved) into.Add(saved);
+    }
+
+    /// <summary>Puts saved keepers back instead of spawning a fresh set (call before Start); missing ones return later.</summary>
+    public void Restore(System.Collections.Generic.List<SavedCreature> saved, int group)
+    {
+        restored = true;
+        foreach (SavedCreature record in saved)
+        {
+            int index = record.group - group * 100;
+            if (record.group / 100 != group || index < 0 || index >= keepers.Length || keepers[index].prefab == null) continue;
+            Keeper k = keepers[index];
+            EnemyBrain e = SaveUtil.Respawn(k.prefab, record, transform);
+            e.name = k.prefab.name;
+            k.alive.Add(e);
+        }
+        foreach (Keeper k in keepers)
+            while (k.alive.Count + k.respawnAt.Count < Cap(k)) k.respawnAt.Add(Time.time + respawnDelay * .5f);
+    }
+
     private int Cap(Keeper k) => Mathf.RoundToInt(k.count * Mathf.Lerp(1f, lastDayCountScale, QuotaDays.Difficulty));
 
     private bool Spawn(Keeper k, bool hidden)

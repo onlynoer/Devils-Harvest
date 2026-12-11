@@ -121,6 +121,30 @@ public sealed class NightSpawner : MonoBehaviour
         if (logSpawns) Debug.Log("[Night] spawned " + e.name + " at " + point + " (" + alive.Count + "/" + cap + ")", e);
     }
 
+    /// <summary>Saves the night enemies still about (WorldSave).</summary>
+    public void Capture(List<SavedCreature> into)
+    {
+        foreach (EnemyBrain e in alive)
+        {
+            if (e == null) continue;
+            int kind = System.Array.FindIndex(enemies, s => s.prefab != null && e.name == s.prefab.name + " (Night)");
+            if (kind >= 0 && SaveUtil.Record(e.GetComponent<Creature>(), kind) is SavedCreature saved) into.Add(saved);
+        }
+    }
+
+    /// <summary>Puts saved night enemies back where they were (they go back to prowling, not hunting).</summary>
+    public void Restore(List<SavedCreature> saved)
+    {
+        foreach (SavedCreature record in saved)
+        {
+            if (record.group < 0 || record.group >= enemies.Length || enemies[record.group].prefab == null) continue;
+            EnemyBrain prefab = enemies[record.group].prefab;
+            EnemyBrain e = SaveUtil.Respawn(prefab, record, null);
+            e.name = prefab.name + " (Night)";
+            alive.Add(e);
+        }
+    }
+
     private System.Collections.IEnumerator HuntSoon(EnemyBrain e)
     {
         yield return null; // let it Start (sets up its motor) before giving it a target

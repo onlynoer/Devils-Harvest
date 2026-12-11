@@ -10,6 +10,13 @@ public class FirstPersonLook : MonoBehaviour
     private float xRotation = 0f;
 
     private float recoil;
+
+    /// <summary>Up/down look angle in degrees (negative is up). Set when loading a game.</summary>
+    public float Pitch
+    {
+        get => xRotation;
+        set { xRotation = Mathf.Clamp(value, -90f, 70f); recoil = 0f; transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f); }
+    }
     public void Kick(float degrees) => recoil = Mathf.Min(5f, recoil + degrees);
     public void ClearKick()
     {
