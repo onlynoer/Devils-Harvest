@@ -64,14 +64,25 @@ public sealed class CreatureAudio : MonoBehaviour
         return voice;
     }
 
+    // every creature needs the same listener: one scene search, at most twice a second, shared by all of them
+    private static AudioListener sharedListener;
+    private static float nextListenerSearch;
+    private static AudioListener SharedListener()
+    {
+        if (sharedListener != null && sharedListener.isActiveAndEnabled) return sharedListener;
+        if (Time.unscaledTime < nextListenerSearch) return null;
+        nextListenerSearch = Time.unscaledTime + .5f;
+        sharedListener = FindAnyObjectByType<AudioListener>();
+        return sharedListener;
+    }
+
     private void LateUpdate()
     {
         if (source == null) return;
         Vector3 delta = transform.position - previousPosition;
         previousPosition = transform.position;
         delta.y = 0f;
-        if (listener == null || !listener.isActiveAndEnabled)
-            listener = FindAnyObjectByType<AudioListener>();
+        if (listener == null || !listener.isActiveAndEnabled) listener = SharedListener();
         if (listener == null) return;
 
         float distanceSquared = (transform.position - listener.transform.position).sqrMagnitude;

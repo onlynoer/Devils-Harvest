@@ -475,7 +475,7 @@ public sealed partial class HarvestReview : MonoBehaviour
         yield return Frames(6);
         Player();
         if (routeMode == "day") p.StartCoroutine(CaptureClip("01-reveal", 50));
-        var day = p.GetComponent<FirstQuotaDay>();
+        var day = p.GetComponent<QuotaDays>();
         Check(day.objective.text.Contains("before nightfall"), "fresh harvest opens with the live offering demand");
         yield return Pic(routeMode + "-reveal");
         yield return Frames(63);
@@ -560,11 +560,6 @@ public sealed partial class HarvestReview : MonoBehaviour
                     continue;
                 var drop = Object.FindObjectsByType<MeatPickup>().OrderBy(m => Vector3.Distance(eye, m.transform.position)).First();
                 yield return Take(drop, 5);
-                if (trade.Meat == 10)
-                {
-                    Check(GameObject.Find("Destination bearings") != null, "earned meat revealed both bearings");
-                    yield return Pic("earned-bearings");
-                }
 
                 hunts++;
                 Debug.Log("DAY hunt " + hunts + " elapsed=" + (Time.time - since) + "s meat=" + trade.Meat + " at " + p.transform.position);

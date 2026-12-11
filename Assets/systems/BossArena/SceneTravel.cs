@@ -23,6 +23,14 @@ public static class SceneTravel
     private static string arrivalPoint;
     private static string arrivedScene;
     private static int arrivedFrame = -100;
+    private static string lastArrivedScene;
+    private static int lastArrivedFrame = -100;
+
+    /// <summary>
+    /// True in the first frames of a scene reached by a trip. Unlike <see cref="ConsumeArrival"/> this can be asked
+    /// any number of times (WorldSave uses it to keep the player at the arrival point instead of their saved spot).
+    /// </summary>
+    public static bool ArrivedByTrip => lastArrivedScene == SceneManager.GetActiveScene().name && Time.frameCount - lastArrivedFrame <= 2;
 
     /// <summary>True while a scene is loading for a trip (portals ignore the player then).</summary>
     public static bool Traveling { get; private set; }
@@ -57,7 +65,7 @@ public static class SceneTravel
 
         arrivalPoint = arrivalPointName;
         SceneManager.sceneLoaded += OnArrived;
-        SceneManager.LoadScene(scene);
+        LoadingScreen.Load(scene);
     }
 
     /// <summary>
@@ -77,6 +85,8 @@ public static class SceneTravel
         Traveling = false;
         arrivedScene = scene.name;
         arrivedFrame = Time.frameCount;
+        lastArrivedScene = scene.name;
+        lastArrivedFrame = Time.frameCount;
 
         var player = Object.FindAnyObjectByType<Player>();
         if (player == null) { Debug.LogWarning("SceneTravel: no Player in " + scene.name); return; }

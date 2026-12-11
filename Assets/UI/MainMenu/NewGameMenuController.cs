@@ -11,6 +11,8 @@ public sealed class NewGameMenuController : MonoBehaviour
 {
     [Header("Screens and messages")]
     public GameObject buttonContainer;
+    [Tooltip("The game title; hidden while the New Game or Load Game screen is open so the panel has the screen.")]
+    public GameObject menuTitle;
     public GameObject newGameScreen;
     public GameObject loadGameScreen;
     public TMP_InputField saveNameInput;
@@ -55,10 +57,13 @@ public sealed class NewGameMenuController : MonoBehaviour
     private readonly Dictionary<string, Button> saveRowButtons = new Dictionary<string, Button>();
     private string selectedSaveId;
     private string selectedSaveName;
-    private static readonly Color Ivory = new Color(0.88f, 0.85f, 0.79f, 1f);
-    private static readonly Color Muted = new Color(0.70f, 0.69f, 0.66f, 1f);
-    private static readonly Color SelectedLevelColor = new Color32(0x99, 0x8A, 0x73, 0xFF);
-    private static readonly Color IdleLevelColor = new Color32(0x57, 0x4C, 0x4A, 0xFF);
+    private static readonly Color Ivory = new Color(0.93f, 0.89f, 0.82f, 1f);
+    private static readonly Color Muted = new Color(0.62f, 0.56f, 0.51f, 1f);
+    private static readonly Color SelectedLevelColor = new Color32(0xE0, 0x7A, 0x34, 0xFF); // ember
+    private static readonly Color IdleLevelColor = new Color32(0x2E, 0x20, 0x1E, 0xFF);
+    private static readonly Color RowColor = new Color(0.13f, 0.08f, 0.08f, 0.92f);
+    private static readonly Color SelectedRowColor = new Color(0.43f, 0.14f, 0.09f, 0.95f);
+    private static readonly Color EmptyRowColor = new Color(0.08f, 0.05f, 0.05f, 0.6f);
     private UnityEngine.Events.UnityAction[] levelButtonHandlers;
 
     private void OnEnable() => Bind();
@@ -95,6 +100,7 @@ public sealed class NewGameMenuController : MonoBehaviour
         if (deleteConfirmationPopup != null) deleteConfirmationPopup.SetActive(false);
         if (loadSaveActions != null) loadSaveActions.SetActive(false);
         if (buttonContainer != null) buttonContainer.SetActive(true);
+        if (menuTitle != null) menuTitle.SetActive(true);
     }
 
     private static void Listen(Button button, UnityEngine.Events.UnityAction callback)
@@ -158,6 +164,7 @@ public sealed class NewGameMenuController : MonoBehaviour
     private void SetScreen(GameObject screen)
     {
         if (buttonContainer != null) buttonContainer.SetActive(false);
+        if (menuTitle != null) menuTitle.SetActive(false);
         if (newGameScreen != null) newGameScreen.SetActive(screen == newGameScreen);
         if (loadGameScreen != null) loadGameScreen.SetActive(screen == loadGameScreen);
     }
@@ -169,6 +176,7 @@ public sealed class NewGameMenuController : MonoBehaviour
         if (deleteConfirmationPopup != null) deleteConfirmationPopup.SetActive(false);
         ClearSaveSelection();
         if (buttonContainer != null) buttonContainer.SetActive(true);
+        if (menuTitle != null) menuTitle.SetActive(true);
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
     }
 
@@ -216,7 +224,7 @@ public sealed class NewGameMenuController : MonoBehaviour
         var row = new GameObject("Save_" + (save != null ? save.id : "Empty"), typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement));
         row.transform.SetParent(saveListRoot, false);
         generatedRows.Add(row);
-        var image = row.GetComponent<Image>(); image.color = save == null ? new Color(0.12f, 0.10f, 0.10f, 0.55f) : new Color(0.29f, 0.24f, 0.23f, 0.90f);
+        var image = row.GetComponent<Image>(); image.color = save == null ? EmptyRowColor : RowColor;
         var button = row.GetComponent<Button>(); button.targetGraphic = image; button.interactable = save != null;
         var element = row.GetComponent<LayoutElement>(); element.minHeight = 54; element.preferredHeight = 60;
         var textObject = new GameObject("SaveInfo", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
@@ -313,9 +321,7 @@ public sealed class NewGameMenuController : MonoBehaviour
     {
         foreach (var entry in saveRowImages)
             if (entry.Value != null)
-                entry.Value.color = entry.Key == selectedSaveId
-                    ? new Color(0.42f, 0.35f, 0.31f, 0.98f)
-                    : new Color(0.29f, 0.24f, 0.23f, 0.90f);
+                entry.Value.color = entry.Key == selectedSaveId ? SelectedRowColor : RowColor;
     }
 
     public void LoadSave(string id)
@@ -357,7 +363,7 @@ public sealed class NewGameMenuController : MonoBehaviour
         {
             string path = SceneUtility.GetScenePathByBuildIndex(i);
             if (System.IO.Path.GetFileNameWithoutExtension(path) == sceneName)
-            { SceneManager.LoadScene(sceneName); return true; }
+            { LoadingScreen.Load(sceneName); return true; }
         }
         SetMessage("Level scene “" + sceneName + "” is not included in Build Settings.");
         return false;

@@ -1,5 +1,4 @@
 using System;
-using UnityEditor;
 using UnityEngine;
 
 namespace ithappy.Animals_FREE
@@ -73,6 +72,13 @@ namespace ithappy.Animals_FREE
         private void OnAnimatorIK()
         {
             m_Animation.AnimateIK(in m_Target, m_LookWeight);
+        }
+
+        /// <summary>Scales walk and run speed (a secret variant that's faster or slower than its species).</summary>
+        public void SetSpeedMultiplier(float multiplier)
+        {
+            multiplier = Mathf.Max(.05f, multiplier);
+            m_Movement?.SetStats(m_WalkSpeed * multiplier, m_RunSpeed * multiplier, m_RotateSpeed, m_JumpHeight, m_Space);
         }
 
         public void SetInput(in Vector2 axis, in Vector3 target, in bool isRun, in bool isJump)
@@ -184,6 +190,15 @@ namespace ithappy.Animals_FREE
 
             public void Move(float deltaTime, in Vector2 axis, in Vector3 target, bool isRun, bool isMoving, out Vector2 animAxis, out bool isAir)
             {
+                // Devils Harvest: standing still on the ground (most animals, most of the time) needs no physics
+                // query: CharacterController.Move every frame was the biggest script cost with a full island.
+                if (!isMoving && !m_IsRotating && m_jumpTimer <= 0f && m_Controller.isGrounded &&
+                    Mathf.Abs(Vector3.SignedAngle(m_Transform.forward, Vector3.ProjectOnPlane(m_LastForward, Vector3.up), Vector3.up)) < m_Luft)
+                {
+                    isAir = false;
+                    animAxis = Vector2.zero;
+                    return;
+                }
                 var cameraLook = Vector3.Normalize(target - m_Transform.position);
                 var targetForward = m_LastForward;
 
@@ -302,8 +317,8 @@ namespace ithappy.Animals_FREE
         private class AnimationHandler
         {
             private readonly Animator m_Animator;
-            private readonly string m_VerticalID;
-            private readonly string m_StateID;
+            private readonly int m_VerticalID;
+            private readonly int m_StateID;
 
             private readonly float k_InputFlow = 4.5f;
 
@@ -313,8 +328,9 @@ namespace ithappy.Animals_FREE
             public AnimationHandler(Animator animator, string verticalID, string stateID)
             {
                 m_Animator = animator;
-                m_VerticalID = verticalID;
-                m_StateID = stateID;
+                // hashed once: SetFloat(string) hashes the name on every call
+                m_VerticalID = Animator.StringToHash(verticalID);
+                m_StateID = Animator.StringToHash(stateID);
             }
 
             public void Animate(in Vector2 axis, float state, float deltaTime)

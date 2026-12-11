@@ -19,13 +19,13 @@ public sealed partial class HarvestReview
     private static IEnumerator Mechanics()
     {
         var world = SaveGameService.ActiveSave.progress;
-        var quota = p.GetComponent<FirstQuotaDay>();
+        var quota = p.GetComponent<QuotaDays>();
         var cam = gun.playerCamera;
         float normal = cam.fieldOfView;
         // Isolate the one-meat boundary. Natural first-day prey drop five at a time.
         world.meat = 9;
         yield return Frames(2);
-        Check(!quota.ReadyToOffer && !GameObject.Find("Destination bearings"), "9 carried hides directions");
+        Check(!quota.ReadyToOffer, "9 carried is not ready to offer");
         var here = p.transform.position + p.transform.forward * 2f;
         here.y = Terrain.activeTerrain.SampleHeight(here) + Terrain.activeTerrain.transform.position.y + .3f;
         var drop = new GameObject("Test meat").AddComponent<MeatPickup>();
@@ -37,16 +37,8 @@ public sealed partial class HarvestReview
         var prompt = Object.FindAnyObjectByType<InteractPromptHud>().GetComponentsInChildren<TMP_Text>().Single(t => t.isActiveAndEnabled);
         Check(prompt.text.Contains(expectedPrompt) && prompt.text.Contains("meat"), "meat prompt displays the actual bound input");
         yield return Press(Key.E);
-        Check(world.meat == 10 && quota.ReadyToOffer && GameObject.Find("Destination bearings"), "9 -> 10 through pickup and HUD");
+        Check(world.meat == 10 && quota.ReadyToOffer, "9 -> 10 through pickup and HUD");
         var altar = Object.FindAnyObjectByType<AltarOffering>();
-        Face(altar.transform.position);
-        yield return Frames(3);
-        var pointer = GameObject.Find("Destination bearings").transform.GetChild(0);
-        float facing = pointer.localEulerAngles.z;
-        Face(cam.transform.position - cam.transform.forward * 100f);
-        yield return Frames(3);
-        Check(Mathf.Abs(Mathf.DeltaAngle(facing, pointer.localEulerAngles.z)) > 165f, "behind indicator turns 180 degrees");
-        yield return Pic("behind-bearings");
         Stage(793, 754.4f);
         yield return Frames(6);
         yield return Target(altar);
@@ -57,7 +49,7 @@ public sealed partial class HarvestReview
         yield return Open();
         yield return ButtonClick(trade.shop.rows[0].button);
         yield return Press(Key.Escape);
-        Check(world.meat == 6 && !quota.ReadyToOffer && !GameObject.Find("Destination bearings"), "optional purchase hides directions below remaining cost");
+        Check(world.meat == 6 && !quota.ReadyToOffer, "optional purchase drops below remaining cost");
         var bow = Object.FindObjectsByType<WeaponPickup>().First(w => w.isActiveAndEnabled && w.Definition is WeaponData d && d.useType == WeaponUseType.Bow);
         var at = bow.transform.position;
         Stage(at.x, at.z - 1.7f);
@@ -167,7 +159,7 @@ public sealed partial class HarvestReview
         Player();
         cam = gun.playerCamera;
         world = SaveGameService.ActiveSave.progress;
-        quota = p.GetComponent<FirstQuotaDay>();
+        quota = p.GetComponent<QuotaDays>();
         Check(Mathf.Abs(quota.DayFraction - .5f) < .02f && world.exploredCaches.Count == 3 && !Object.FindObjectsByType<PowerupPickup>().Any(r => !string.IsNullOrEmpty(r.cacheId)) && PlayerPowerups.For(p.gameObject).ActivePowerups.Count > 0, "reload restored clock, used caches and remaining boost");
         var sky = RenderSettings.skybox;
         float dayExposure = sky.GetFloat("_Exposure");
@@ -226,7 +218,7 @@ public sealed partial class HarvestReview
         Check(p.IsDead && !gun.enabled && !gun.IsAiming && Mathf.Abs(cam.fieldOfView - normal) < .1f, "hostile damage triggered player death");
         yield return Frames(15);
         yield return Pic("player-death");
-        yield return Frames(35);
+        for (int f = 0; f < 240 && p.IsDead; f++) yield return Frames(5); // the fall / wake-up sequence
         Check(!p.IsDead && p.CurrentHealth == p.MaxHealth && gun.enabled && gun.playerCamera.GetComponent<FirstPersonLook>().enabled, "respawn restored health, weapons and look");
         MouseButtons(false, false);
         var prey = Object.FindObjectsByType<CreatureAI>().First().GetComponent<Creature>();
@@ -243,7 +235,7 @@ public sealed partial class HarvestReview
         for (int f = 0; f < 24 && !p.IsDead; f++)
             yield return null;
         Check(p.IsDead, "water volume triggered player death");
-        yield return Frames(50);
+        for (int f = 0; f < 240 && p.IsDead; f++) yield return Frames(5);
         Check(!p.IsDead && gun.enabled && p.CurrentHealth == p.MaxHealth, "drowning returned control at the beach");
     }
 

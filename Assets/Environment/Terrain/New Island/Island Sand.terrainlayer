@@ -7,10 +7,10 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Island Sand
-  m_DiffuseTexture: {fileID: 2800000, guid: 661f8d962fe28cd4a9ed9f32d2fc7e4a, type: 2}
-  m_NormalMapTexture: {fileID: 2800000, guid: 25ac13b672615e54bb41e8836f29f98c, type: 2}
+  m_DiffuseTexture: {fileID: 2800000, guid: dd522c03840074440aaf64d45c94e597, type: 2}
+  m_NormalMapTexture: {fileID: 2800000, guid: c5a53ea3d07dfc94ab18712a3f2c01ac, type: 2}
   m_MaskMapTexture: {fileID: 0}
-  m_TileSize: {x: 11, y: 11}
+  m_TileSize: {x: 5, y: 5}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0

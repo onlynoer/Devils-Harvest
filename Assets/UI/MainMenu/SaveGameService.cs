@@ -14,8 +14,11 @@ public sealed class SaveProgress
     public int harvestedItems;
     public int meat;
     public int meatOffered;
+    /// <summary>The Devil Dealer's currency: earned by selling bodies to him, spent on his guns.</summary>
+    public int coins;
+    public int hotbarSlots; // slots bought from the dealer raise this; 0 = the player's starting count
     public float firstDayElapsed;
-    public int firstQuotaResult; // 0 active, 1 met, 2 expired
+    public int firstQuotaResult; // 0 a day in progress, 1 today's quota met, 3 all 50 days survived (2: old "expired", read as 0)
     public string equippedDealerId;
     public List<DealerWeaponSave> fieldGuns = new List<DealerWeaponSave>();
     public List<string> spentAmmoBoxes = new List<string>();
@@ -25,6 +28,10 @@ public sealed class SaveProgress
     public List<CarriedBodySave> carriedBodies = new List<CarriedBodySave>();
     /// <summary>Potions in the hotbar (ConsumableItem asset names, under Resources/Consumables).</summary>
     public List<CarriedBodySave> carriedConsumables = new List<CarriedBodySave>();
+    /// <summary>Other hotbar items: weapons found on the island, loot guns (names from the Save Catalog).</summary>
+    public List<CarriedItemSave> carriedItems = new List<CarriedItemSave>();
+    /// <summary>Per scene: the player's spot, animals, enemies, bodies and items lying around (see WorldSave).</summary>
+    public List<SceneWorldSave> worlds = new List<SceneWorldSave>();
     // Game systems can serialize additional versioned progress here without changing this save format.
     public string customData = "{}";
 }
@@ -35,6 +42,8 @@ public sealed class CarriedBodySave
 {
     public string item;
     public int slot;
+    /// <summary>A body's worth multiplier (roulette winnings).</summary>
+    public int multiplier = 1;
 }
 
 [Serializable]
@@ -256,6 +265,8 @@ public static class SaveGameService
             // The Boss Arena is a trip, not a place to continue from: quitting mid-fight resumes on the Island.
             if (scene.name == "MainMenu" || scene.name == "BossArena" || activeSave == null) return;
             if (activeSave.progress == null) activeSave.progress = new SaveProgress();
+            // positions, animals, bodies and dropped items (restored now, saved from now on)
+            if (FindAnyObjectByType<Player>() != null) WorldSave.Attach(scene);
             activeSave.progress.currentScene = scene.name;
             SaveActive();
         }

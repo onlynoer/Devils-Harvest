@@ -13,14 +13,18 @@ public sealed class WeaponAudio : MonoBehaviour
     [Tooltip("Sounds played at a world position (e.g. melee hits) fade out past this distance, in meters.")]
     [Min(1f)] [SerializeField] private float maxDistance = 30f;
 
-    private AudioSource[] pool;
+    [Tooltip("Pre-made voices (baked on the Player prefab). Built at runtime when empty.")]
+    [SerializeField] private AudioSource[] pool;
     private int nextVoice;
 
     private void Awake() => BuildPool();
 
+    /// <summary>Editor bake: makes the voices now so the prefab carries them.</summary>
+    public void BakeInEditor() { pool = null; BuildPool(); }
+
     private void BuildPool()
     {
-        if (pool != null) return;
+        if (pool != null && pool.Length > 0 && System.Array.TrueForAll(pool, source => source != null)) return;
         pool = new AudioSource[voices];
         for (int i = 0; i < voices; i++)
         {

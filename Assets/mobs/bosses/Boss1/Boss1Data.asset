@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Boss1Data
   m_EditorClassIdentifier: Assembly-CSharp::CreatureData
   creatureName: Boss1
-  maxHealth: 200
+  maxHealth: 3500
   damage: 20
-  defense: 10
+  defense: 4
   movementSpeed: 1
   attackRange: 2
   attackCooldown: 1

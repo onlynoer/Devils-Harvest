@@ -57,13 +57,13 @@ public sealed partial class HarvestReview
     {
         var altar = Object.FindAnyObjectByType<AltarOffering>();
         var world = SaveGameService.ActiveSave.progress;
-        var day = p.GetComponent<FirstQuotaDay>();
+        var day = p.GetComponent<QuotaDays>();
         Stage(793,754.4f);
         yield return Frames(6);
         yield return Target(altar);
         Check(AltarHint().Contains("No meat"), "empty altar explains the outstanding quota");
         world.meat = timeout ? 15 : 4;
-        world.firstDayElapsed = FirstQuotaDay.DaySeconds - 55;
+        world.firstDayElapsed = QuotaDays.DaySeconds - 55;
         yield return Frames(3);
         Check(GameObject.Find("Decree").GetComponent<TMP_Text>().text == "FINAL MINUTE", "tracker warns in final minute");
         yield return Press(Key.Escape);
@@ -74,14 +74,14 @@ public sealed partial class HarvestReview
         yield return Target(altar);
         if (timeout)
         {
-            world.firstDayElapsed = FirstQuotaDay.DaySeconds - .46f;
+            world.firstDayElapsed = QuotaDays.DaySeconds - .46f;
             Keys(Key.E);
             yield return Frames(8);
             Check(altar.Progress > 0 && day.Accepting, "hold in progress before nightfall");
             yield return Frames(26);
             Keys();
             yield return Frames(3);
-            Check(day.Result == 2 && world.meat == 15 && world.meatOffered == 0 && altar.Progress == 0, "timeout cancels hold without consuming meat");
+            Check(day.DayOver && world.meat == 15 && world.meatOffered == 0 && altar.Progress == 0, "timeout cancels hold without consuming meat");
             Check(day.objective.text == "Time ran out" && AltarHint().Contains("closed"), "expired tracker and altar agree");
             yield return Pic("timeout-expired");
             yield break;
@@ -106,7 +106,7 @@ public sealed partial class HarvestReview
         SceneManager.LoadScene("DevilsHarvest_Island");
         yield return Frames(9);
         Player();
-        day = p.GetComponent<FirstQuotaDay>();
+        day = p.GetComponent<QuotaDays>();
         world = SaveGameService.ActiveSave.progress;
         altar = Object.FindAnyObjectByType<AltarOffering>();
         Stage(793,754.4f);
@@ -118,11 +118,11 @@ public sealed partial class HarvestReview
         // Stage an independent full-quota balance and complete it during the final pulse.
         world.meat = 15;
         world.meatOffered = 0;
-        world.firstDayElapsed = FirstQuotaDay.DaySeconds - 8;
+        world.firstDayElapsed = QuotaDays.DaySeconds - 8;
         yield return Frames(3);
         Keys(Key.E);
         yield return Frames(32);
-        Check(world.meat == 5 && world.meatOffered == 10 && day.Result == 1 && day.objective.text == "Offering accepted", "one full hold paid ten out of fifteen during the warning");
+        Check(world.meat == 5 && world.meatOffered == 10 && day.Met, "one full hold paid ten out of fifteen during the warning");
         yield return Frames(45);
         Keys();
         yield return Frames(2);

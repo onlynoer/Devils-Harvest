@@ -23,6 +23,7 @@ public static class NewIslandPlacesBuilder
     static System.Random rng;
     static readonly List<Light> nightLights = new List<Light>();
     static readonly List<Vector2> holes = new List<Vector2>();
+    static Transform hazards;
     static readonly System.Text.StringBuilder log = new System.Text.StringBuilder();
     static float R() => (float)rng.NextDouble();
     static float Range(float a, float b) => Mathf.Lerp(a, b, R());
@@ -32,7 +33,7 @@ public static class NewIslandPlacesBuilder
         terrain = Object.FindAnyObjectByType<Terrain>();
         if (terrain == null) return "no terrain";
         rng = new System.Random(9001);
-        nightLights.Clear(); holes.Clear(); log.Clear();
+        nightLights.Clear(); holes.Clear(); log.Clear(); hazards = null;
 
         var old = GameObject.Find("Island Places");
         if (old != null)
@@ -53,15 +54,219 @@ public static class NewIslandPlacesBuilder
         GambleDen(root);
         Transform waste = Wasteland(root);
         Landmarks(root);
+        Shoreline(root);
+        Wilds(root);
         Hazards(root);
-        Animals(root);
+        Animals(root, camp, waste);
         Systems(root, camp, waste);
         PunchHoles();
+        if (hazards != null) log.AppendLine(IslandPitfalls.Rebuild(hazards));
+        Optimize(root);
         Undo.RegisterCreatedObjectUndo(root.gameObject, "Build island places");
         return log.ToString();
     }
 
+    // ------------------------------------------------------------------ shoreline
+
+    /// <summary>Island dressing round the whole coast: driftwood washed up on the beaches, rocks in the surf.</summary>
+    static void Shoreline(Transform root)
+    {
+        var g = Group(root, "Shoreline", L.Centre);
+        int logs = 0, rocks = 0;
+        for (int i = 0; i < 4000 && (logs < 40 || rocks < 60); i++)
+        {
+            Vector2 p = V(Range(20f, 980f), Range(20f, 980f));
+            float inland = L.Inland(p.x, p.y);
+            if (L.WastelandRadial(p.x, p.y) < 1.8f || Vector2.Distance(p, L.Camp) < 30f || Vector2.Distance(p, L.Shipwreck) < 25f) continue;
+            float ground = Ground(p.x, p.y);
+            if (logs < 40 && inland > 3f && inland < 22f && ground < 22.5f && ground > L.Sea + .3f)
+            {
+                Put(E + "Fallen Log.prefab", g, p, Range(0f, 360f), Range(.6f, 1f), 0f, "Driftwood");
+                logs++;
+            }
+            else if (rocks < 60 && inland > -14f && inland < 1f)
+            {
+                // half sunk in the surf (bigger and more of them off the bluffs)
+                float bluff = L.CoastBluff(p.x, p.y);
+                Put(E + "Coast Rock " + (1 + rng.Next(3)) + ".prefab", g, p, Range(0f, 360f), Range(.8f, 1.6f) * (1f + bluff), -.4f, "Surf Rock");
+                rocks++;
+            }
+        }
+        log.AppendLine("shoreline: " + logs + " driftwood, " + rocks + " surf rocks");
+    }
+
+    /// <summary>
+    /// Life across the island: mossy boulder outcrops on the hills and meadows, fallen logs and fern clumps in the
+    /// woods, tropical ground cover round the lowland copses. Kept off the trails and away from the places.
+    /// </summary>
+    static void Wilds(Transform root)
+    {
+        var g = Group(root, "Wilds", L.Centre);
+        var trail = NewIslandTerrainBuilder.TrailDistanceCache;
+        int outcrops = 0, logs = 0, ferns = 0, cover = 0;
+        for (int i = 0; i < 20000 && (outcrops < 45 || logs < 45 || ferns < 60 || cover < 60); i++)
+        {
+            Vector2 p = V(Range(20f, 980f), Range(20f, 980f));
+            float inland = L.Inland(p.x, p.y);
+            if (inland < 30f || L.WastelandRadial(p.x, p.y) < 1.5f || L.SwampWeight(p.x, p.y) > .3f) continue;
+            if (trail != null && NewIslandTerrainBuilder.SampleNearest(trail, p.x, p.y) < L.TrailHalfWidth + 3f) continue;
+            if (L.Pads().Any(pad => Vector2.Distance(p, pad.at) < pad.radius + 10f)) continue;
+            Vector3 n = terrain.terrainData.GetInterpolatedNormal(p.x / L.Size, p.y / L.Size);
+            float slope = Vector3.Angle(n, Vector3.up);
+            float forest = Mathf.Max(L.ForestWeight(p.x, p.y), L.DenseForestWeight(p.x, p.y)), hw = L.HighlandWeight(p.x, p.y);
+            if (outcrops < 45 && forest < .4f && slope < 30f && R() < .5f)
+            {
+                // a little cluster: one big boulder, two or three smaller ones round it
+                float yaw = Range(0f, 360f);
+                Put(E + "Boulder " + (1 + rng.Next(3)) + ".prefab", g, p, yaw, Range(1.1f, 1.8f) * (1f + .5f * hw), -.3f, "Outcrop Boulder");
+                int k = 2 + rng.Next(2);
+                for (int j = 0; j < k; j++)
+                    Put(E + "Boulder " + (1 + rng.Next(3)) + ".prefab", g, Polar(p, yaw + j * 120f + Range(-30f, 30f), Range(2.2f, 3.6f)), Range(0f, 360f), Range(.45f, .8f), -.15f, "Outcrop Stone");
+                outcrops++;
+            }
+            else if (logs < 45 && forest > .35f && slope < 22f)
+            {
+                Put(E + "Fallen Log.prefab", g, p, Range(0f, 360f), Range(.8f, 1.3f), -.05f, "Fallen Log");
+                logs++;
+            }
+            else if (ferns < 60 && forest > .3f)
+            {
+                Put(E + (R() < .5f ? "Tropical Fern Fan.prefab" : "Fern Patch.prefab"), g, p, Range(0f, 360f), Range(.9f, 1.4f), 0f, "Fern Clump");
+                ferns++;
+            }
+            else if (cover < 60 && forest < .3f && hw < .3f && inland < 200f && slope < 25f)
+            {
+                Put(E + (R() < .6f ? "Tropical Ground Cover.prefab" : "Tropical Broadleaf Shrub.prefab"), g, p, Range(0f, 360f), Range(.9f, 1.3f), 0f, "Tropical Cover");
+                cover++;
+            }
+        }
+        log.AppendLine("wilds: " + outcrops + " outcrops, " + logs + " logs, " + ferns + " ferns, " + cover + " tropical cover");
+        Plains(g, trail);
+    }
+
+    /// <summary>
+    /// The open grassland between the woods: lone stones and small rock piles, weathered logs, shrubs and plant
+    /// clumps, so walking across the plains there's always something nearby.
+    /// </summary>
+    static void Plains(Transform g, float[,] trail)
+    {
+        string[] plants = { "Shrub 1.prefab", "Shrub 2.prefab", "Shrub 3.prefab", "Tropical Ground Cover.prefab", "Tropical Broadleaf Shrub.prefab", "Fern Patch.prefab", "Tropical Fern Fan.prefab" };
+        int stones = 0, piles = 0, logs = 0, clumps = 0;
+        for (int i = 0; i < 40000 && (stones < 90 || piles < 35 || logs < 40 || clumps < 140); i++)
+        {
+            Vector2 p = V(Range(20f, 980f), Range(20f, 980f));
+            float inland = L.Inland(p.x, p.y);
+            if (inland < 25f || L.WastelandRadial(p.x, p.y) < 1.5f || L.SwampWeight(p.x, p.y) > .3f) continue;
+            if (Mathf.Max(L.ForestWeight(p.x, p.y), L.DenseForestWeight(p.x, p.y)) > .3f || L.HighlandWeight(p.x, p.y) > .35f) continue;
+            if (Vector2.Distance(p, L.Camp) < 40f) continue;
+            if (trail != null && NewIslandTerrainBuilder.SampleNearest(trail, p.x, p.y) < L.TrailHalfWidth + 2f) continue;
+            if (L.Pads().Any(pad => Vector2.Distance(p, pad.at) < pad.radius + 8f)) continue;
+            float slope = Vector3.Angle(terrain.terrainData.GetInterpolatedNormal(p.x / L.Size, p.y / L.Size), Vector3.up);
+            if (slope > 28f) continue;
+            float r = R();
+            if (r < .25f && stones < 90)
+            {
+                Put(E + "Boulder " + (1 + rng.Next(3)) + ".prefab", g, p, Range(0f, 360f), Range(.3f, .65f), -.1f, "Field Stone");
+                stones++;
+            }
+            else if (r < .38f && piles < 35)
+            {
+                float yaw = Range(0f, 360f);
+                int k = 3 + rng.Next(3);
+                for (int j = 0; j < k; j++)
+                    Put(E + "Boulder " + (1 + rng.Next(3)) + ".prefab", g, Polar(p, yaw + j * 360f / k + Range(-25f, 25f), Range(.6f, 1.6f)), Range(0f, 360f), Range(.2f, .4f), -.05f, "Rock Pile Stone");
+                piles++;
+            }
+            else if (r < .5f && logs < 40)
+            {
+                Put(E + "Fallen Log.prefab", g, p, Range(0f, 360f), Range(.55f, .9f), -.05f, "Weathered Log");
+                logs++;
+            }
+            else if (clumps < 140)
+            {
+                // plants come in little groups of two or three
+                float yaw = Range(0f, 360f);
+                int k = 1 + rng.Next(3);
+                for (int j = 0; j < k; j++)
+                    Put(E + plants[rng.Next(plants.Length)], g, j == 0 ? p : Polar(p, yaw + j * 130f, Range(1.2f, 2.4f)), Range(0f, 360f), Range(.7f, 1.2f), 0f, "Plains Plant");
+                clumps++;
+            }
+        }
+        log.AppendLine("plains: " + stones + " stones, " + piles + " rock piles, " + logs + " logs, " + clumps + " plant clumps");
+    }
+
+    // ------------------------------------------------------------------ optimisation
+
+    static readonly string[] PlantNames = { "Fern", "Shrub", "Ground Cover", "Plant", "Flower", "Bush", "Grass", "Reed" };
+
+    /// <summary>
+    /// The places are about 2,000 props, almost all of which never move. This pass:
+    /// marks the ones that can't move static, so they batch;
+    /// stops small props (stones, plants, clutter) casting shadows nobody sees;
+    /// takes colliders off ground plants so the player and the NavMesh walk through them, as they would through grass.
+    /// Anything with behaviour (a script, rigidbody, animator, light, particles, audio) on itself or above it is left alone.
+    /// </summary>
+    static void Optimize(Transform root)
+    {
+        int statics = 0, noShadow = 0, plantColliders = 0;
+        foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r is ParticleSystemRenderer || r is SkinnedMeshRenderer || r is LineRenderer || r is TrailRenderer) continue;
+            if (Behaves(r.transform, root)) continue;
+
+            GameObjectUtility.SetStaticEditorFlags(r.gameObject,
+                StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+            statics++;
+
+            Vector3 size = r.bounds.size;
+            if (Mathf.Max(size.x, size.y, size.z) < 1.5f && r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off)
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                noShadow++;
+            }
+        }
+        foreach (var c in root.GetComponentsInChildren<Collider>(true))
+        {
+            if (c.isTrigger || Behaves(c.transform, root)) continue;
+            Transform item = c.transform;
+            while (item.parent != null && item.parent.parent != null && item.parent.parent != root && item.parent != root) item = item.parent;
+            if (!PlantNames.Any(n => item.name.Contains(n) || c.name.Contains(n))) continue;
+            Object.DestroyImmediate(c);
+            plantColliders++;
+        }
+        log.AppendLine("optimised: " + statics + " static renderers, " + noShadow + " small props without shadows, "
+                       + plantColliders + " plant colliders removed");
+    }
+
+    /// <summary>True if the transform or anything above it (up to the places root) moves or runs code.</summary>
+    static bool Behaves(Transform t, Transform root)
+    {
+        for (Transform x = t; x != null && x != root; x = x.parent)
+            if (x.GetComponent<MonoBehaviour>() || x.GetComponent<Rigidbody>() || x.GetComponent<Animator>() || x.GetComponent<Animation>()
+                || x.GetComponent<Light>() || x.GetComponent<ParticleSystem>() || x.GetComponent<AudioSource>()
+                || x.GetComponent<UnityEngine.AI.NavMeshAgent>())
+                return true;
+        return false;
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    static Bounds BoundsOf(Transform t)
+    {
+        var rs = t.GetComponentsInChildren<Renderer>().Where(r => !(r is ParticleSystemRenderer)).ToArray();
+        if (rs.Length == 0) return new Bounds(t.position, Vector3.zero);
+        Bounds b = rs[0].bounds;
+        foreach (var r in rs) b.Encapsulate(r.bounds);
+        return b;
+    }
+
+    /// <summary>Moves an existing object to (x, z) and sets it down so its lowest point rests on a surface at <paramref name="topY"/>.</summary>
+    static void SitOn(Transform item, Vector3 xz, float topY)
+    {
+        item.position = new Vector3(xz.x, topY + 2f, xz.z);
+        Bounds b = BoundsOf(item);
+        item.position += Vector3.up * (topY + .02f - b.min.y);
+    }
 
     static float Ground(float x, float z) => terrain.SampleHeight(new Vector3(x, 0f, z)) + terrain.transform.position.y;
     static Vector3 At(Vector2 xz, float up = 0f) => new Vector3(xz.x, Ground(xz.x, xz.y) + up, xz.y);
@@ -208,13 +413,9 @@ public static class NewIslandPlacesBuilder
     {
         if (kind == "Ammo")
         {
-            var ammo = GameObject.Find("Ammo Box (Reload)");
-            if (ammo == null) { log.AppendLine("no ammo template"); return null; }
-            var copy = Object.Instantiate(ammo, parent);
-            copy.name = "Ammo Box (Reload)";
-            copy.transform.position = At(xz);
-            Settle(copy);
-            return copy;
+            var crate = Put("Assets/weapons/pickups/Ammo Crate.prefab", parent, xz, Range(0f, 360f), 1f, 0f, "Ammo Crate");
+            if (crate == null) log.AppendLine("no Ammo Crate prefab");
+            return crate;
         }
         return Put("Assets/systems/Powerups/Prefabs/Powerup - " + kind + ".prefab", parent, xz, 0f, 1f, 0f);
     }
@@ -326,11 +527,14 @@ public static class NewIslandPlacesBuilder
         var g = Group(root, "Base Camp", c);
         new GameObject("Camp Safe Zone").transform.SetParent(g, false);
 
-        Put(K + "Props/SM_Prop_CampFire_01.prefab", g, c, 0f, 1.2f, 0f, "Campfire");
-        var fire = Put(A + "FX/FX_Fire.prefab", g, c, 0f, 1.1f, .15f, "Campfire Flames");
+        // a proper campfire: a ring of stones round stacked logs, with the flames on top
+        Put(A + "Environments/SM_Env_CampFire_01.prefab", g, c, 0f, 1.3f, 0f, "Campfire");
+        var fire = Put(A + "FX/FX_Fire.prefab", g, c, 0f, 1.1f, .2f, "Campfire Flames");
         Lamp(g, At(c, 1.6f), Fire, 16f, 3.2f, true, true);
+        // log seats round the fire: the model runs along its X axis, so yaw = the angle round the fire lays it
+        // side-on to the flames (a bench you sit on facing the fire), not pointing at it
         for (int i = 0; i < 4; i++)
-            Put(A + "Props/SM_Prop_Loghalf_01.prefab", g, Polar(c, 45f + i * 90f, 3.3f), 45f + i * 90f + 90f, 1.1f, 0f, "Fireside Log");
+            Put(A + "Props/SM_Prop_Loghalf_01.prefab", g, Polar(c, 45f + i * 90f, 3.3f), 45f + i * 90f, 1.1f, 0f, "Fireside Log");
 
         // tents round the fire, opening toward it
         foreach (var (deg, r, tent) in new[] { (-55f, 11f, "SM_Bld_Tent_01"), (35f, 11.5f, "SM_Bld_Tent_02"), (155f, 12f, "SM_Bld_Tent_03"), (-140f, 11f, "SM_Bld_Tent_01") })
@@ -341,7 +545,11 @@ public static class NewIslandPlacesBuilder
 
         // supply corner with the starting weapons on a table
         Vector2 table = Polar(c, 95f, 8f);
-        Put(A + "Props/SM_Prop_Stall_Table_01.prefab", g, table, Facing(table, c) + 90f, 1f, 0f, "Supply Table");
+        var tableGo = Put(A + "Props/SM_Prop_Stall_Table_01.prefab", g, table, Facing(table, c) + 90f, 1f, 0f, "Supply Table");
+        Bounds tb = BoundsOf(tableGo.transform);
+        // the weapons lie spread along the table's long side, resting on its top
+        Vector3 along = tb.size.x >= tb.size.z ? Vector3.right : Vector3.forward;
+        float spread = Mathf.Max(tb.size.x, tb.size.z) * .28f;
         var weapons = GameObject.Find("Temp_Weapons") ?? GameObject.Find("Starting Weapons");
         if (weapons != null)
         {
@@ -352,12 +560,13 @@ public static class NewIslandPlacesBuilder
             foreach (Transform w in weapons.transform)
             {
                 Undo.RecordObject(w, "Move weapon");
-                w.position = At(table + Vector2.Perpendicular((table - c).normalized) * (i - 1) * .7f, 1.25f);
+                SitOn(w, new Vector3(tb.center.x, 0f, tb.center.z) + along * (i - 1) * spread, tb.max.y);
                 i++;
             }
         }
+        var crates = new List<GameObject>();
         foreach (var (deg, r) in new[] { (110f, 9.5f), (120f, 10f), (80f, 10.2f) })
-            Put(A + "Props/SM_Prop_Crate_0" + (1 + rng.Next(2)) + ".prefab", g, Polar(c, deg, r), Range(0f, 90f));
+            crates.Add(Put(A + "Props/SM_Prop_Crate_0" + (1 + rng.Next(2)) + ".prefab", g, Polar(c, deg, r), Range(0f, 90f)));
         Put(A + "Props/SM_Prop_Barrel_01.prefab", g, Polar(c, 128f, 9f), 0f);
         Put(A + "Props/SM_Prop_Barrel_02.prefab", g, Polar(c, 133f, 8.3f), 30f);
         Put(A + "Props/SM_Prop_Sack_01.prefab", g, Polar(c, 70f, 9f), 10f);
@@ -368,24 +577,43 @@ public static class NewIslandPlacesBuilder
             powerups.name = "Starting Supplies";
             powerups.transform.SetParent(null, true);
             int i = 0;
-            foreach (Transform p in powerups.transform) { Undo.RecordObject(p, "Move"); p.position = At(Polar(c, 112f + i * 9f, 10.8f), 1.1f); i++; }
+            // each on top of a supply crate (they used to hover over bare ground beside them)
+            foreach (Transform p in powerups.transform)
+            {
+                Undo.RecordObject(p, "Move");
+                Bounds cb = BoundsOf(crates[i % crates.Count].transform);
+                SitOn(p, new Vector3(cb.center.x, 0f, cb.center.z) + Vector3.right * (i / crates.Count) * .4f, cb.max.y);
+                i++;
+            }
         }
-        Move("Ammo Box (Reload)", At(Polar(c, 100f, 10.6f), .5f), 0f);
+        Move("Ammo Crate (Camp)", At(Polar(c, 100f, 10.6f)), 0f);
 
         Put(A + "Props/SM_Prop_Logpile_01.prefab", g, Polar(c, -100f, 9.5f), 10f);
         Put(K + "Props/SM_Prop_Cart_01.prefab", g, Polar(c, -95f, 14f), 160f);
         Put(K + "Props/SM_Prop_Banner_01.prefab", g, Polar(c, 0f, 15f), 180f);
-        Put(A + "Props/SM_Prop_Washingline_01.prefab", g, Polar(c, -160f, 8f), 60f);
         Lantern(g, Polar(c, -20f, 16f), 180f, true);
         Lantern(g, Polar(c, 60f, 16f), 240f, true);
         Lantern(g, Polar(c, 200f, 15f), 20f, true);
         // a low fence on the seaward side, and the trail sign at the north edge
-        for (int i = 0; i < 6; i++)
+        // fence panels (3.1 m long, along X) laid end to end round the arc: yaw = angle keeps each one tangent
+        const float fenceR = 19f, panel = 3.05f;
+        float step = panel / fenceR * Mathf.Rad2Deg;
+        for (int i = 0; i < 8; i++)
         {
-            Vector2 p = Polar(c, 150f + i * 12f, 19f);
-            Put(A + "Buildings/SM_Bld_Fence_01.prefab", g, p, 150f + i * 12f + 90f);
+            float deg = 147f + (i + .5f) * step;
+            Put(A + "Buildings/SM_Bld_Fence_01.prefab", g, Polar(c, deg, fenceR), deg, 1f, 0f, "Camp Fence");
         }
         Hint(g, Polar(c, 8f, 20f), 180f, "ALTAR  N\nSWAMP  NE\nWOODS  NW\n<size=70%>stay by the fire\nafter dark</size>", 1.1f);
+
+        // a lean-to shelter and a cooking pot by the fire, a second woodpile, and the boat they came in on
+        Put(K + "Buildings/SM_Bld_Leanto_01.prefab", g, Polar(c, -60f, 6.5f), Facing(Polar(c, -60f, 6.5f), c) + 180f, 1f, 0f, "Lean-to");
+        Put(A + "Props/SM_Prop_Pot_01.prefab", g, Polar(c, 20f, 1.9f), 40f, 1f, 0f, "Cooking Pot");
+        Put(A + "Props/SM_Prop_Logpile_01.prefab", g, Polar(c, -75f, 9.5f), 100f, 1f, 0f, "Woodpile");
+        Put(A + "Props/SM_Prop_Barrel_01.prefab", g, Polar(c, -48f, 9f), 0f, 1f, 0f, "Water Barrel");
+        Vector2 shore = c;
+        for (float r = 20f; r < 160f; r += 2f) { shore = Polar(c, 180f, r); if (L.Inland(shore.x, shore.y) < 9f) break; }
+        Put(K + "Props/SM_Prop_Rowboat_01.prefab", g, shore, 160f, 1f, 0f, "Beached Rowboat");
+        Put(E + "Fallen Log.prefab", g, shore + V(4f, 2f), 75f, .8f, 0f, "Driftwood");
 
         // the player starts by the fire, looking inland
         Move("Mercenary_Swordsman", At(Polar(c, 180f, 6f), .1f), 0f);
@@ -398,7 +626,8 @@ public static class NewIslandPlacesBuilder
     static void Altar(Transform root)
     {
         Vector2 c = L.Altar;
-        var altar = GameObject.Find("Devil's Altar - Grounded Saddle Sanctuary");
+        // found by its new name on every rebuild after the first (it used to be skipped and left at the old ground height)
+        var altar = GameObject.Find("Devil's Altar") ?? GameObject.Find("Devil's Altar - Grounded Saddle Sanctuary");
         if (altar != null)
         {
             Undo.RecordObject(altar.transform, "Move altar");
@@ -600,13 +829,15 @@ public static class NewIslandPlacesBuilder
         Cache(g, "Scorched Chest - Far Rim", V(395f, 845f), 90f, "High Jump", "Healing");
         foreach (Transform t in g) if (t.name.StartsWith("Scorched Chest")) Put(A + "Props/SM_Prop_Chest_01.prefab", t, V(t.position.x, t.position.z) + V(1.2f, -1.2f), Range(0f, 360f));
 
-        // its keepers
+        // its keepers: spawned in at play time and replaced when killed, so the wasteland is guarded day and night
         var keepers = Group(g, "Wasteland Devils", c);
-        var melee = "Assets/mobs/enemies/Monster37/Prefab/Monster37_Melee.prefab";
-        var shooter = "Assets/mobs/enemies/Monster38/Prefab/Monster38_Shooter.prefab";
-        foreach (var (p, path) in new[] { (V(470f, 805f), melee), (V(540f, 800f), melee), (V(505f, 840f), melee), (V(430f, 835f), melee), (V(600f, 815f), melee),
-                                          (V(520f, 860f), shooter), (V(455f, 780f), shooter), (V(575f, 770f), shooter) })
-            Put(path, keepers, p, Range(0f, 360f), 1f, .2f);
+        var area = keepers.gameObject.AddComponent<EnemyAreaSpawner>();
+        area.radius = 85f;
+        area.keepers = new[]
+        {
+            new EnemyAreaSpawner.Keeper { prefab = Enemy(MeleeDevil), count = 5 },
+            new EnemyAreaSpawner.Keeper { prefab = Enemy(ShooterDevil), count = 3 },
+        };
         return g;
     }
 
@@ -709,14 +940,9 @@ public static class NewIslandPlacesBuilder
     {
         var g = new GameObject("Hazards and Signs").transform; g.SetParent(root, false);
 
-        // spike pits, just off the beaten track near things worth finding
-        foreach (var (p, yaw) in new[] { (L.Shrine + V(9f, -7f), 20f), (L.Watchtower + V(-10f, 6f), 80f), (L.HunterCamp + V(10f, -12f), 140f) })
-        {
-            // the pit's shaft goes below ground: place it by its pivot (its rim), not its lowest point
-            var pit = Put(E + "Concealed Spike Pit.prefab", g, p, yaw, 1f, 0f, "Concealed Spike Pit");
-            if (pit != null) pit.transform.position = At(p);
-            holes.Add(p);
-        }
+        // hidden spike pitfalls on the trails near the landmarks: built by IslandPitfalls after PunchHoles (below),
+        // which resets the terrain's holes
+        hazards = g;
         // loose scree over the trails on the highland flank: local +z faces uphill
         foreach (Vector2 p in new[] { V(566f, 632f), V(548f, 690f), V(700f, 480f) })
         {
@@ -764,31 +990,43 @@ public static class NewIslandPlacesBuilder
 
     // ------------------------------------------------------------------ animals
 
-    static void Animals(Transform root)
+    const string MeleeDevil = "Assets/mobs/enemies/Monster37/Prefab/Monster37_Melee.prefab";
+    const string ShooterDevil = "Assets/mobs/enemies/Monster38/Prefab/Monster38_Shooter.prefab";
+
+    static EnemyBrain Enemy(string path)
+    {
+        var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (go == null) { log.AppendLine("MISSING enemy " + path); return null; }
+        return go.GetComponent<EnemyBrain>();
+    }
+
+    /// <summary>
+    /// No animals are placed by hand: a <see cref="WildlifeSpawner"/> scatters herds over the whole island at the start
+    /// of play and replaces the ones that get hunted.
+    /// </summary>
+    static void Animals(Transform root, Transform camp, Transform waste)
     {
         var g = new GameObject("Wildlife").transform; g.SetParent(root, false);
         const string M = "Assets/mobs/animals/";
-        void Herd(string path, Vector2 c, float r, int count)
+        GameObject Load(string path)
         {
-            for (int i = 0; i < count; i++)
-            {
-                Vector2 p = Polar(c, Range(0f, 360f), Range(0f, r));
-                if (Ground(p.x, p.y) < L.Sea + 1.5f) continue;
-                var animal = Put(path, g, p, Range(0f, 360f), 1f, .3f);
-                if (animal == null) continue;
-                // off-screen animals keep moving but skip skinning and bone writes
-                foreach (var an in animal.GetComponentsInChildren<Animator>()) an.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
-            }
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>(M + path);
+            if (go == null) log.AppendLine("MISSING animal " + path);
+            return go;
         }
-        Herd(M + "Deer_001/Prefabs/Deer.prefab", V(545f, 330f), 45f, 6);        // meadow
-        Herd(M + "Deer_001/Prefabs/Deer.prefab", V(360f, 400f), 35f, 5);        // forest edge
-        Herd(M + "Deer_001/Prefabs/Deer.prefab", V(260f, 520f), 35f, 4);        // deep woods
-        Herd(M + "Deer_001/Prefabs/Deer.prefab", V(640f, 470f), 35f, 3);        // highland foot
-        Herd(M + "Horse_001/Prefabs/Horse.prefab", V(660f, 245f), 30f, 6);          // the open eastern meadow
-        Herd(M + "Horse_001/Prefabs/Horse.prefab", V(420f, 230f), 25f, 3);
-        Herd(M + "Chicken_001/Prefabs/Chicken.prefab", L.Camp + V(-14f, 10f), 8f, 6); // around camp
-        Herd(M + "Tiger_001/Prefabs/Tiger.prefab", V(205f, 600f), 25f, 2);          // the dense forest's hunters
-        Herd(M + "Tiger_001/Prefabs/Tiger.prefab", V(660f, 610f), 20f, 1);          // highlands
+        var spawner = g.gameObject.AddComponent<WildlifeSpawner>();
+        spawner.camp = camp;
+        spawner.avoidZones = new[] { waste };
+        spawner.avoidRadius = 150f;
+        spawner.minHeight = L.Sea + 1.5f;
+        spawner.species = new[]
+        {
+            new WildlifeSpawner.Species { name = "Deer", prefab = Load("Deer_001/Prefabs/Deer.prefab"), max = 18, herd = new Vector2Int(2, 4) },
+            new WildlifeSpawner.Species { name = "Horse", prefab = Load("Horse_001/Prefabs/Horse.prefab"), max = 9, herd = new Vector2Int(2, 3) },
+            new WildlifeSpawner.Species { name = "Chicken", prefab = Load("Chicken_001/Prefabs/Chicken.prefab"), max = 6, herd = new Vector2Int(2, 3), near = camp, nearRadius = 24f, awayFromCamp = 0f },
+            new WildlifeSpawner.Species { name = "Tiger", prefab = Load("Tiger_001/Prefabs/Tiger.prefab"), max = 3, herd = new Vector2Int(1, 1), awayFromCamp = 160f },
+        };
+        log.AppendLine("wildlife spawner: " + string.Join(", ", spawner.species.Select(x => x.name + " x" + x.max)));
     }
 
     // ------------------------------------------------------------------ night systems
@@ -802,8 +1040,8 @@ public static class NewIslandPlacesBuilder
         var spawner = g.gameObject.AddComponent<NightSpawner>();
         spawner.enemies = new[]
         {
-            new NightSpawner.Spawn { prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/mobs/enemies/Monster37/Prefab/Monster37_Melee.prefab").GetComponent<EnemyBrain>(), weight = 3f },
-            new NightSpawner.Spawn { prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/mobs/enemies/Monster38/Prefab/Monster38_Shooter.prefab").GetComponent<EnemyBrain>(), weight = 1.5f },
+            new NightSpawner.Spawn { prefab = Enemy(MeleeDevil), weight = 3f },
+            new NightSpawner.Spawn { prefab = Enemy(ShooterDevil), weight = 1.5f },
         };
         spawner.safeZones = new[] { camp };
         spawner.corruptedZones = new[] { waste };

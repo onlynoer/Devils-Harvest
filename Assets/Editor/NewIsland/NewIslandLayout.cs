@@ -74,6 +74,19 @@ public static class NewIslandLayout
         return sum / norm;
     }
 
+    /// <summary>Ridged noise with rounded crests (no knife-edge creases): for rolling ground, not rock.</summary>
+    public static float RidgedSoft(float x, float z, int octaves, float seed)
+    {
+        float sum = 0f, amp = 1f, norm = 0f, f = 1f;
+        for (int i = 0; i < octaves; i++)
+        {
+            float v = Mathf.PerlinNoise(x * f + seed * 9.7f + i * 5.5f, z * f + seed * 2.9f - i * 4.4f) * 2f - 1f;
+            float n = 1f - Mathf.Sqrt(v * v + .04f) + .2f; // sqrt(v² + k) rounds off the crease at the crest
+            sum += amp * n * n; norm += amp; amp *= .45f; f *= 2.1f;
+        }
+        return sum / norm;
+    }
+
     public static float Ridged(float x, float z, int octaves, float seed)
     {
         float sum = 0f, amp = 1f, norm = 0f, f = 1f;
@@ -149,15 +162,33 @@ public static class NewIslandLayout
 
         // ---- the inland body
         float h = 25f + 6.5f * Fbm(x / 210f, z / 210f, 3, 11f) + 2.2f * Fbm(x / 48f, z / 48f, 3, 12f);
-        // a gentle rise toward the middle of the island
-        h += 9f * SS(40f, 260f, inland);
+        // the island climbs toward its middle (a broad old volcanic rise), not a flat plain
+        h += 16f * SS(40f, 300f, inland);
+        // rolling hills and knolls; kept gentle around camp so the base stays level and open
+        float calm = SS(55f, 150f, Vector2.Distance(new Vector2(x, z), Camp)) * (1f - SS(.1f, .6f, HighlandWeight(x, z))); // the highlands have their own shape (hills fade out slowly into them)
+        float hills = SS(.3f, .62f, Fbm(x / 140f, z / 140f, 3, 13f));
+        h += calm * SS(30f, 140f, inland) * (24f * hills + 7f * RidgedSoft(x / 70f, z / 70f, 2, 14f));
+        // the middle of the island: a broken ridge country of crests and valleys (the pads level the places on it)
+        float middle = calm * SS(300f, 110f, Vector2.Distance(new Vector2(x, z), Centre)) * (1f - SS(.1f, .35f, SwampWeight(x, z)));
+        h += middle * (20f * RidgedSoft(x / 115f, z / 115f, 3, 18f) + 9f * Fbm(x / 45f, z / 45f, 2, 19f) - 6f);
+        // inland cliffs: raised shelves with steep rock faces (two tiers), away from camp, beaches, swamp and wasteland
+        float shelfMask = calm * SS(60f, 130f, inland) * (1f - SS(.1f, .35f, SwampWeight(x, z))) * SS(1.5f, 1.9f, WastelandRadial(x, z));
+        if (shelfMask > 0f)
+        {
+            float edge = Fbm(x / 150f, z / 150f, 3, 16f) + .03f * Fbm(x / 12f, z / 12f, 2, 17f); // ragged cliff line
+            // broken into separate escarpments (not one continuous wall), with faces steep but not sheer
+            float broken = SS(.0f, .25f, Fbm(x / 70f, z / 70f, 2, 20f));
+            h += shelfMask * broken * (9f * SS(.47f, .515f, edge) + 6f * SS(.555f, .6f, edge));
+        }
+        h += 2.5f * Fbm(x / 20f, z / 20f, 2, 15f) * SS(10f, 60f, inland); // small lumps and dips underfoot
 
         // rocky highlands: a broad massif with a ridged crown and the lookout on top
         float hw = HighlandWeight(x, z);
         if (hw > 0f)
         {
-            float crown = Mathf.Pow(hw, 1.35f);
-            float ridges = Ridged(x / 95f, z / 95f, 4, 21f);
+            // the foot flares out gently (no wall where the massif meets the lowland); the ridges grow in toward the top
+            float crown = Mathf.Pow(hw, 1.6f);
+            float ridges = Ridged(x / 95f, z / 95f, 4, 21f) * SS(.12f, .5f, hw);
             h += crown * (62f + 34f * ridges) + hw * 6f * Fbm(x / 22f, z / 22f, 2, 22f);
         }
 
@@ -204,10 +235,46 @@ public static class NewIslandLayout
         float land = Mathf.Lerp(beachH, h, toInland);
         // the highlands meet the sea as cliffs: skip the beach where the massif is high
         land = Mathf.Lerp(land, h, SS(.25f, .6f, hw) * SS(-2f, 14f, inland));
+        // rocky bluffs on stretches of the coast (none on the southern beaches or the shipwreck bay)
+        float bluff = CoastBluff(x, z);
+        if (bluff > 0f) land = Mathf.Lerp(land, Mathf.Max(land, h + 4f + 5f * Ridged(x / 25f, z / 25f, 2, 64f)), bluff * SS(-3f, 10f, inland) * SS(70f, 25f, inland)); // only along the shore
 
         float seaFloor = 6f + 3f * Fbm(x / 80f, z / 80f, 2, 63f);
         float shallows = Mathf.Lerp(seaFloor, 17.2f, SS(-55f, 0f, inland));
-        return inland >= 0f ? Mathf.Lerp(Mathf.Min(17.6f, land), land, SS(0f, 3f, inland)) : Mathf.Min(shallows, Mathf.Lerp(shallows, land, SS(-6f, 0f, inland)));
+        if (inland >= 0f) return Mathf.Lerp(Mathf.Min(17.6f, land), land, SS(0f, 3f, inland));
+        float sea = Mathf.Min(shallows, Mathf.Lerp(shallows, land, SS(-6f, 0f, inland)));
+        return Mathf.Max(sea, IsletHeight(x, z));
+    }
+
+    /// <summary>0..1: how much the coast here is a rocky bluff instead of a beach.</summary>
+    public static float CoastBluff(float x, float z)
+    {
+        float a = Mathf.Atan2(z - Centre.y, x - Centre.x);
+        float b = SS(.42f, .56f, Fbm(Mathf.Cos(a) * 2.2f + 90f, Mathf.Sin(a) * 2.2f + 90f, 2, 65f));
+        b *= SS(340f, 420f, z);                                                        // not the southern beaches
+        b *= SS(90f, 150f, Vector2.Distance(new Vector2(x, z), Shipwreck));            // nor the shipwreck bay
+        return b;
+    }
+
+    /// <summary>Small rock islets offshore (centre, radius, peak height above sea).</summary>
+    public static readonly Vector4[] Islets =
+    {
+        new Vector4(70f, 520f, 16f, 12f), new Vector4(925f, 760f, 22f, 16f), new Vector4(640f, 42f, 12f, 8f),
+        new Vector4(300f, 935f, 18f, 13f), new Vector4(955f, 300f, 10f, 7f),
+    };
+
+    static float IsletHeight(float x, float z)
+    {
+        float best = 0f;
+        foreach (Vector4 i in Islets)
+        {
+            float d = Vector2.Distance(new Vector2(x, z), new Vector2(i.x, i.y));
+            float r = i.z * (1f + .3f * Fbm(x / 12f, z / 12f, 2, i.x));
+            if (d > r * 1.8f) continue;
+            float k = SS(r * 1.8f, 0f, d);
+            best = Mathf.Max(best, 12f + (i.w + 6f) * Mathf.Pow(k, 1.6f) * (.75f + .5f * Ridged(x / 9f, z / 9f, 2, i.y)));
+        }
+        return best;
     }
 
     // ------------------------------------------------------------------ flattened places

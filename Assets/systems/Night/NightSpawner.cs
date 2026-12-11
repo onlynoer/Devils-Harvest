@@ -1,9 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.AI;
 
 /// <summary>
-/// Night brings the devils out. As <see cref="IslandNight.Night"/> rises, enemies spawn around the player, out of
+/// Night brings the devils out. From the moment the sun starts to set, enemies spawn around the player, out of
 /// sight and beyond the fog, some hunting the player straight away (hunters track the player relentlessly until
 /// they reach camp or dawn breaks). More come near corrupted ground (the wasteland).
 /// The camp stays safe: nothing spawns near it. At dawn the stragglers slip away (despawn out of view).
@@ -20,14 +19,18 @@ public sealed class NightSpawner : MonoBehaviour
     public Spawn[] enemies = new Spawn[0];
 
     [Header("How many")]
-    [Tooltip("Night value (0–1) where spawning starts.")]
-    [Range(0f, 1f)] public float startAtNight = .35f;
+    [Tooltip("Night value (0–1) where spawning starts: .1 is when the sun starts to set.")]
+    [Range(0f, 1f)] public float startAtNight = .1f;
     [Tooltip("Most night enemies alive at once at the start of the night and at deep night.")]
     public Vector2Int maxAlive = new Vector2Int(2, 7);
     [Tooltip("Seconds between spawns at the start of the night and at deep night.")]
     public Vector2 spawnEvery = new Vector2(30f, 11f);
+    [Tooltip("At full deep night (after the day's 8 minutes): the crowd cap and spawn rate are multiplied by these.")]
+    public float deepCrowdScale = 1.6f, deepRateScale = 1.8f;
     [Tooltip("Chance a new spawn comes straight for the player instead of prowling.")]
     [Range(0f, 1f)] public float huntChance = .5f;
+    [Tooltip("By the last day (QuotaDays.Difficulty 1): crowd cap and spawn rate multiplied by these, hunt chance raised by the last.")]
+    public float lastDayCrowdScale = 2.2f, lastDayRateScale = 1.8f, lastDayHuntBonus = .3f;
 
     [Header("Where")]
     [Tooltip("Spawn distance from the player (m): beyond the night fog, out of view.")]
@@ -98,9 +101,13 @@ public sealed class NightSpawner : MonoBehaviour
         if (night < startAtNight || player.IsDead || enemies.Length == 0) return;
         float depth = Mathf.InverseLerp(startAtNight, 1f, night);
         bool corrupted = Near(corruptedZones, at, corruptedRadius);
-        int cap = Mathf.RoundToInt(Mathf.Lerp(maxAlive.x, maxAlive.y, depth) * (corrupted ? 1.4f : 1f));
+        float deep = IslandNight.DeepValue; // the day is over: more of them, coming faster, and every one hunting
+        float hard = QuotaDays.Difficulty; // later days bring more of them, faster
+        int cap = Mathf.RoundToInt(Mathf.Lerp(maxAlive.x, maxAlive.y, depth) * (corrupted ? 1.4f : 1f) * Mathf.Lerp(1f, deepCrowdScale, deep)
+                                   * Mathf.Lerp(1f, lastDayCrowdScale, hard) * BloodMoon.NightCrowd);
         if (alive.Count >= cap || Time.time < nextSpawnAt) return;
-        nextSpawnAt = Time.time + Mathf.Lerp(spawnEvery.x, spawnEvery.y, depth) * (corrupted ? .5f : 1f) * Random.Range(.75f, 1.25f);
+        nextSpawnAt = Time.time + Mathf.Lerp(spawnEvery.x, spawnEvery.y, depth) * (corrupted ? .5f : 1f) * Random.Range(.75f, 1.25f) / Mathf.Lerp(1f, deepRateScale, deep)
+                      / Mathf.Lerp(1f, lastDayRateScale, hard) / BloodMoon.NightRate;
         if (Near(safeZones, at, safeRadius * .6f)) return; // resting at camp: nothing crowds in
 
         if (!FindSpawnPoint(at, out Vector3 point)) return;
@@ -109,9 +116,33 @@ public sealed class NightSpawner : MonoBehaviour
         EnemyBrain e = Instantiate(prefab, point, Quaternion.LookRotation(Flat(at - point)));
         e.name = prefab.name + " (Night)";
         alive.Add(e);
-        if (Random.value < huntChance * Mathf.Lerp(.6f, 1.2f, depth))
+        if (Random.value < huntChance * Mathf.Lerp(.6f, 1.2f, depth) + deep + lastDayHuntBonus * hard + BloodMoon.NightHunt)
             StartCoroutine(HuntSoon(e));
         if (logSpawns) Debug.Log("[Night] spawned " + e.name + " at " + point + " (" + alive.Count + "/" + cap + ")", e);
+    }
+
+    /// <summary>Saves the night enemies still about (WorldSave).</summary>
+    public void Capture(List<SavedCreature> into)
+    {
+        foreach (EnemyBrain e in alive)
+        {
+            if (e == null) continue;
+            int kind = System.Array.FindIndex(enemies, s => s.prefab != null && e.name == s.prefab.name + " (Night)");
+            if (kind >= 0 && SaveUtil.Record(e.GetComponent<Creature>(), kind) is SavedCreature saved) into.Add(saved);
+        }
+    }
+
+    /// <summary>Puts saved night enemies back where they were (they go back to prowling, not hunting).</summary>
+    public void Restore(List<SavedCreature> saved)
+    {
+        foreach (SavedCreature record in saved)
+        {
+            if (record.group < 0 || record.group >= enemies.Length || enemies[record.group].prefab == null) continue;
+            EnemyBrain prefab = enemies[record.group].prefab;
+            EnemyBrain e = SaveUtil.Respawn(prefab, record, null);
+            e.name = prefab.name + " (Night)";
+            alive.Add(e);
+        }
     }
 
     private System.Collections.IEnumerator HuntSoon(EnemyBrain e)
@@ -128,11 +159,12 @@ public sealed class NightSpawner : MonoBehaviour
         {
             Vector2 dir = Random.insideUnitCircle.normalized;
             Vector3 probe = around + new Vector3(dir.x, 0f, dir.y) * Random.Range(spawnDistance.x, spawnDistance.y);
-            if (!NavMesh.SamplePosition(probe, out NavMeshHit hit, 6f, NavMesh.AllAreas)) continue;
-            if (Near(safeZones, hit.position, safeRadius)) continue;
-            if (InView(hit.position + Vector3.up) && Vector3.Distance(hit.position, around) < (RenderSettings.fog ? RenderSettings.fogEndDistance : 999f)) continue;
-            if (Mathf.Abs(hit.position.y - around.y) > 30f) continue;
-            point = hit.position;
+            // Humanoid walkable ground only: not lava, not ledges only a giant could stand on
+            if (!SpawnUtil.Ground(probe, 6f, out Vector3 hit)) continue;
+            if (Near(safeZones, hit, safeRadius)) continue;
+            if (InView(hit + Vector3.up) && Vector3.Distance(hit, around) < (RenderSettings.fog ? RenderSettings.fogEndDistance : 999f)) continue;
+            if (Mathf.Abs(hit.y - around.y) > 30f) continue;
+            point = hit;
             return true;
         }
         point = default;
@@ -153,23 +185,7 @@ public sealed class NightSpawner : MonoBehaviour
         return null;
     }
 
-    private bool InView(Vector3 point)
-    {
-        if (view == null) return false;
-        Vector3 vp = view.WorldToViewportPoint(point);
-        return vp.z > 0f && vp.x > -.05f && vp.x < 1.05f && vp.y > -.05f && vp.y < 1.05f;
-    }
-
-    private static bool Near(Transform[] zones, Vector3 at, float radius)
-    {
-        foreach (Transform z in zones)
-            if (z != null && (Flat(z.position - at)).sqrMagnitude < radius * radius) return true;
-        return false;
-    }
-
-    private static Vector3 Flat(Vector3 v)
-    {
-        v.y = 0f;
-        return v.sqrMagnitude < .0001f ? Vector3.forward : v;
-    }
+    private bool InView(Vector3 point) => SpawnUtil.InView(view, point);
+    private static bool Near(Transform[] zones, Vector3 at, float radius) => SpawnUtil.Near(zones, at, radius);
+    private static Vector3 Flat(Vector3 v) => SpawnUtil.Flat(v);
 }

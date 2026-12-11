@@ -22,6 +22,9 @@ public class InventoryItemData : ScriptableObject
     public Sprite Icon => icon;
     public Vector3 IconRotation => iconRotation;
 
+    /// <summary>Lets an item adjust the copy of its model that its icon is rendered from (e.g. a variant's colours).</summary>
+    public virtual void PrepareIconModel(GameObject model) { }
+
     /// <summary>For subclasses moving old field values into the shared item fields. Only fills empty fields.</summary>
     /// <returns>True if anything changed.</returns>
     protected bool AdoptLegacyValues(string legacyName, GameObject legacyPrefab)

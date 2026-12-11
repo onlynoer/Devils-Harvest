@@ -103,8 +103,9 @@ public class OptionsMenuController : MonoBehaviour
         index = Mathf.Clamp(index, 0, pages.Length - 1);
         if (sectionHeading != null)
         {
-            string[] headings = { "Audio", "Graphics", "Controls", "Credits" };
-            sectionHeading.text = index < headings.Length ? headings[index] : "Options";
+            // the heading is the selected tab's own label, so tabs can be added or removed freely
+            TMP_Text tabLabel = tabs != null && index < tabs.Length && tabs[index] != null ? tabs[index].GetComponentInChildren<TMP_Text>(true) : null;
+            sectionHeading.text = tabLabel != null ? tabLabel.text : "Options";
         }
         for (int i = 0; i < pages.Length; i++)
             if (pages[i] != null) pages[i].SetActive(i == index);

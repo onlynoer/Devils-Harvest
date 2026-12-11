@@ -38,8 +38,9 @@ public sealed class BloodScreen : MonoBehaviour
         SeedId = Shader.PropertyToID("_Seed"), HitSeedId = Shader.PropertyToID("_HitSeed"), AspectId = Shader.PropertyToID("_Aspect");
 
     private Player player;
-    private RawImage image;
-    private GameObject overlay;
+    [Header("Built (Bake in the editor; made at runtime if empty)")]
+    [SerializeField] private RawImage image;
+    [SerializeField] private GameObject overlay;
     private Material instance;
     private float coverage, hit;
 
@@ -52,6 +53,7 @@ public sealed class BloodScreen : MonoBehaviour
     {
         player.Damaged += OnDamaged;
         if (image == null) Build();
+        else if (instance == null) MakeMaterial();
         if (overlay != null) overlay.SetActive(true);
     }
 
@@ -83,17 +85,32 @@ public sealed class BloodScreen : MonoBehaviour
         image = go.GetComponent<RawImage>();
         image.raycastTarget = false;
         image.texture = noise;
+        image.enabled = false;
+        if (Application.isPlaying) MakeMaterial();
+    }
+
+    /// <summary>Editor bake: makes the overlay now (on the Player prefab).</summary>
+    public void BakeInEditor()
+    {
+        if (overlay != null) DestroyImmediate(overlay);
+        image = null;
+        Build();
+        if (overlay != null) overlay.SetActive(false);
+    }
+
+    // the player's own copy, so the drips can change without touching the asset
+    private void MakeMaterial()
+    {
         instance = new Material(material) { name = material.name + " (Player)" };
         image.material = instance;
         NewPattern();
-        image.enabled = false;
     }
 
     private void NewPattern() => instance.SetVector(SeedId, new Vector4(Random.value * 10f, Random.value * 10f, 0f, 0f));
 
     private void OnDamaged(DamageInfo info)
     {
-        if (instance == null) return;
+        if (instance == null || PoisonPool.IsPoison(info.Source)) return; // poison ticks don't splatter
         float strength = Mathf.Clamp01(info.Amount / (Mathf.Max(1f, player.MaxHealth) * fullSplatterHit));
         // A big new hit gets its own splatter; a small one just tops up the current one.
         if (strength > hit * .6f) instance.SetVector(HitSeedId, new Vector4(Random.value * 10f, Random.value * 10f, 0f, 0f));
@@ -104,7 +121,7 @@ public sealed class BloodScreen : MonoBehaviour
     {
         if (image == null) return;
         float max = Mathf.Max(1f, player.MaxHealth);
-        float health = player.IsDead ? 0f : player.CurrentHealth / max;
+        float health = player.IsDead && !player.IsWaking ? 0f : player.CurrentHealth / max; // waking up: the blood drains away
         // Any missing health shows some blood; it grows as health drops and only clears once fully healed.
         float target = 0f;
         if (health < .999f)

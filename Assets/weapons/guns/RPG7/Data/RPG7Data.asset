@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f13c1a0abaf4c44409673e72365f9f64, type: 3}
+  m_Name: RPG7Data
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponData
+  itemName: RPG-7
+  itemPrefab: {fileID: 5874866138940310641, guid: 801c1043510972b4db398ebb5a338ddc, type: 3}
+  icon: {fileID: 0}
+  iconRotation: {x: 12, y: -32, z: 0}
+  useType: 2
+  spawnType: 2
+  damage: 150
+  cooldown: 1.1
+  maxAmmo: 8
+  magazineSize: 1
+  reloadDuration: 2.4
+  sightStyle: 0
+  sightReference: {x: 0, y: 0.17, z: 0.2}
+  aimFieldOfViewScale: 0.82
+  recoilDegrees: 5
+  automatic: 0
+  projectilePrefab: {fileID: 2787787878491253454, guid: 9f1c7b80430c23c46b92eea1aa742635, type: 3}
+  projectileSpeed: 38
+  meleeRange: 2.2
+  meleeRadius: 0.5
+  swingDuration: 0.45
+  swingHitTime: 0.4
+  swingAngle: 100
+  swingTilt: 25
+  swingReach: 0.15
+  equipSound:
+    clips:
+    - {fileID: 8300000, guid: 8628cbc5e79620f4887238433b961174, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+  useSound:
+    clips:
+    - {fileID: 8300000, guid: 9dd84aa50aec13b42989ea224c75723d, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+  hitSound:
+    clips: []
+    volume: 1
+    pitchVariation: 0.05
+  emptySound:
+    clips:
+    - {fileID: 8300000, guid: 5bf6bbe6abd61b4468c79d701ecec29e, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+  reloadSound:
+    clips:
+    - {fileID: 8300000, guid: 558fa204c6c1e46419a3b38539207bf9, type: 3}
+    volume: 0.9
+    pitchVariation: 0.05
+  equippedPosition: {x: 0, y: 0, z: 0}
+  equippedRotation: {x: 0, y: 0, z: 0}
+  equippedScale: {x: 1.122969, y: 1.122969, z: 1.122969}
+  legacyWeaponName: 
+  legacyWeaponPrefab: {fileID: 0}

@@ -7,10 +7,10 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Swamp Mud
-  m_DiffuseTexture: {fileID: 2800000, guid: a106571029690e6428e04b4de3a56f36, type: 2}
-  m_NormalMapTexture: {fileID: 2800000, guid: e2ab85dcb3d11e14391729db82130620, type: 2}
+  m_DiffuseTexture: {fileID: 2800000, guid: 6616ed36543ca534ba69e76bcc4a25aa, type: 2}
+  m_NormalMapTexture: {fileID: 2800000, guid: 2cbc4c7604568064c8740fdd7e1d013e, type: 2}
   m_MaskMapTexture: {fileID: 0}
-  m_TileSize: {x: 9, y: 9}
+  m_TileSize: {x: 5, y: 5}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0

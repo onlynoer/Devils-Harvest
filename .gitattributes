@@ -173,3 +173,10 @@ LightingData.asset     binary
 # Generated native TerrainData and texture payloads are binary, not Unity YAML.
 Assets/Environment/Terrain/*.asset binary
 Assets/Environment/Textures/*.asset binary
+
+# Binary native Unity data saved as .asset: TerrainData (in any subfolder) and baked NavMeshes. These must never get
+# line-ending conversion: "*.asset unity-yaml" above sets eol=lf, which rewrote CR LF byte pairs inside the binary
+# data and corrupted the committed copies. "binary" turns that off (-text -diff -merge).
+Assets/Environment/Terrain/**/*.asset binary
+Assets/_Archive/OldIsland/Terrain/*.asset binary
+NavMesh*.asset binary

@@ -206,7 +206,8 @@ public sealed class BossEncounter : MonoBehaviour
     {
         if (Time.time < nextReengage) return;
         nextReengage = Time.time + 2f;
-        if (boss != null && !boss.IsEngaged) boss.ForceEngage(player.transform, relentless: true);
+        bool bossLeaping = TryGetComponent(out BossPursuit pursuit) && pursuit.Leaping;
+        if (boss != null && !bossLeaping && !boss.IsEngaged) boss.ForceEngage(player.transform, relentless: true);
         foreach (var devil in devilsAlive)
             if (devil != null && devil.TryGetComponent(out EnemyBrain brain) && !brain.IsEngaged) brain.ForceEngage(player.transform, relentless: true);
     }

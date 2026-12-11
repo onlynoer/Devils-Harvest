@@ -8,6 +8,7 @@ public sealed class WeaponInstance
     [SerializeField] private InventoryItemData itemDefinition;
     [SerializeField] private int loadedAmmo;
     [SerializeField] private int reserveAmmo;
+    [SerializeField] private int valueMultiplier = 1;
 
     public string InstanceId => instanceId;
     public string OriginId { get; }
@@ -19,6 +20,12 @@ public sealed class WeaponInstance
         set => loadedAmmo = Definition ? Mathf.Clamp(value, 0, Definition.Capacity) : 0;
     }
     public int ReserveAmmo => reserveAmmo;
+    /// <summary>A carried body's worth multiplier (won at the roulette table); 1 for everything else.</summary>
+    public int ValueMultiplier
+    {
+        get => Mathf.Max(1, valueMultiplier);
+        set => valueMultiplier = Mathf.Max(1, value);
+    }
     public bool NeedsAmmo => Definition && loadedAmmo + reserveAmmo < Definition.maxAmmo;
     public bool CanReload => Definition && Definition.useType == WeaponUseType.Gun && loadedAmmo < Definition.Capacity && reserveAmmo > 0;
 

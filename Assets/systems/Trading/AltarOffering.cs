@@ -1,12 +1,40 @@
 using UnityEngine;
 
-public sealed class AltarOffering : MonoBehaviour, IInteractable
+public sealed class AltarOffering : MonoBehaviour, IHoldInteractable
 {
     public const float HoldSeconds = .8f;
     private WeaponSystem hand;
     private float elapsed, glowTime;
-    private Light ember;
+    [Tooltip("Flares when meat is offered. Made in the scene (Bake); created at runtime if empty.")]
+    [SerializeField] private Light ember;
     public float Progress => Mathf.Clamp01(elapsed / HoldSeconds);
+
+    private void Awake()
+    {
+        if (GetComponent<AltarGauge>() == null) gameObject.AddComponent<AltarGauge>();
+    }
+
+    private Light BuildEmber()
+    {
+        var flame = new GameObject("Offering ember");
+        flame.transform.SetParent(transform, false);
+        var slab = GetComponentInChildren<Collider>();
+        Vector3 surface = slab != null ? slab.bounds.center + Vector3.up * slab.bounds.extents.y : transform.position;
+        flame.transform.position = surface + Vector3.up * .35f;
+        var light = flame.AddComponent<Light>();
+        light.color = new Color(1f, .25f, .065f);
+        light.range = 9f;
+        light.enabled = false;
+        return light;
+    }
+
+    /// <summary>Editor bake: puts the ember light (and the gauge) in the scene.</summary>
+    public void BakeInEditor()
+    {
+        if (ember == null) ember = BuildEmber();
+        if (!TryGetComponent(out AltarGauge gauge)) gauge = gameObject.AddComponent<AltarGauge>();
+        gauge.BakeInEditor();
+    }
 
     public string GetPrompt(WeaponSystem user) => user.GetComponent<HarvestTrade>()?.AltarPrompt;
     public bool CanInteract(WeaponSystem user) => user.TryGetComponent(out HarvestTrade trade) && trade.OfferAmount > 0;
@@ -40,17 +68,7 @@ public sealed class AltarOffering : MonoBehaviour, IInteractable
                 elapsed = 0;
             }
         }
-        if (glowTime > 0 && ember == null)
-        {
-            var flame = new GameObject("Offering ember");
-            flame.transform.SetParent(transform,false);
-            var slab = GetComponentInChildren<Collider>();
-            Vector3 surface = slab != null ? slab.bounds.center + Vector3.up * slab.bounds.extents.y : transform.position;
-            flame.transform.position = surface + Vector3.up * .35f;
-            ember = flame.AddComponent<Light>();
-            ember.color = new Color(1f,.25f,.065f);
-            ember.range = 9f;
-        }
+        if (glowTime > 0 && ember == null) ember = BuildEmber();
         if (ember != null)
         {
             ember.enabled = glowTime > 0;

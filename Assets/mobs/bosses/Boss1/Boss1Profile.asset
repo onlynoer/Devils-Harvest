@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df376b0d68b57214b96e5e40aac2611c, type: 3}
   m_Name: Boss1Profile
   m_EditorClassIdentifier: Assembly-CSharp::EnemyProfile
-  sightRange: 28
-  sightAngle: 160
+  engageOnSight: 1
+  sightRange: 70
+  sightAngle: 360
   senseRange: 8
   requireLineOfSight: 1
   memory: 6
@@ -28,14 +29,19 @@ MonoBehaviour:
   wanderRadius: 8
   idleTime: {x: 2, y: 5}
   wanderTime: {x: 3, y: 7}
+  damageMultiplier: 1
   timeBetweenMoves: {x: 0.7, y: 1.5}
   preferredRange: {x: 0, y: 0}
   strafe: 0
+  surroundSpacing: 0
+  maxAttackersAtOnce: 0
   moves:
   - {fileID: 11400000, guid: 7b570825286b45943aa50f9f4da68960, type: 2}
   - {fileID: 11400000, guid: 1eb79df82233577429b137a93884e536, type: 2}
   - {fileID: 11400000, guid: ddebd7b7eccefaa438c4139f34972de9, type: 2}
   - {fileID: 11400000, guid: 089534bb69f1437489ffbf36b72cbdb8, type: 2}
+  - {fileID: 11400000, guid: 2e9b4e6b0ef39e047a1995c4a1bcd19e, type: 2}
+  - {fileID: 11400000, guid: 34ba5606389e838418568bfd75d67e60, type: 2}
   phases:
   - label: Enraged
     healthFraction: 0.5
@@ -53,9 +59,6 @@ MonoBehaviour:
   staggerState: Stagger
   staggerDuration: 1.4
   staggerImmunity: 10
-  deathState: Stagger
-  corpseDuration: 4
-  sinkCorpse: 1
   speedParameter: Speed
   locomotionState: Movement
   swingSound:

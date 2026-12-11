@@ -22,6 +22,10 @@ public sealed class WeaponSystem : MonoBehaviour
     [Header("Interaction")]
     [Tooltip("How far (in meters) the player can look at a pickup or other interactable and still use it.")]
     [Min(0f)] public float pickupRange = 4f;
+    [Tooltip("Items you pick up (weapons, ammo crates, dynamite, potions) need you this close (m), looking right at them.")]
+    [Min(0f)] public float itemPickupRange = 2.2f;
+    [Tooltip("How directly you must face an item (in degrees off the crosshair) when your aim isn't exactly on it.")]
+    [Range(1f, 60f)] public float itemPickupAngle = 14f;
     [Tooltip("Distance in front of the camera where dropped items spawn.")]
     [Min(0f)] [SerializeField] private float dropDistance = 2f;
     [Tooltip("How hard a carried body is thrown along your view when you drop it (m/s).")]
@@ -46,6 +50,7 @@ public sealed class WeaponSystem : MonoBehaviour
     private float nextFireTime;
     private FirstPersonLook look;
     private float normalFov, aimBlend, kick;
+    private CharacterController controller;
     private bool awaitAimRelease, automaticHeld;
     private WeaponInstance reloading;
     private float reloadElapsed;
@@ -121,8 +126,10 @@ public sealed class WeaponSystem : MonoBehaviour
     {
         inventory = GetComponent<WeaponInventory>();
         player = GetComponent<Player>();
+        controller = GetComponent<CharacterController>();
         weaponAudio = Audio;
         if (GetComponent<ConsumableDrinker>() == null) gameObject.AddComponent<ConsumableDrinker>(); // potions in the hotbar
+        if (GetComponent<DynamiteThrower>() == null) gameObject.AddComponent<DynamiteThrower>(); // dynamite: hold E to light and throw
         if (playerCamera != null)
         {
             look = playerCamera.GetComponent<FirstPersonLook>();
@@ -248,21 +255,28 @@ public sealed class WeaponSystem : MonoBehaviour
         if (Physics.Raycast(ray, out var hit, pickupRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
         {
             var exact = hit.collider.GetComponentInParent<IInteractable>();
-            if (exact is Behaviour component && component.isActiveAndEnabled) return exact;
+            if (exact is Behaviour component && component.isActiveAndEnabled && (!IsItemPickup(exact) || hit.distance <= itemPickupRange))
+                return exact;
         }
         if (nearbyCollider == null || !nearbyCollider.enabled || !(NearbyInteraction is Behaviour nearby) ||
             nearby == null || !nearby.isActiveAndEnabled) { NearbyInteraction = null; return null; }
         Vector3 toward = nearbyCollider.bounds.center - ray.origin;
-        if (toward.magnitude <= pickupRange && Vector3.Dot(ray.direction, toward.normalized) >= .68f &&
+        bool item = IsItemPickup(NearbyInteraction);
+        float range = item ? itemPickupRange : pickupRange;
+        float minFacing = item ? Mathf.Cos(itemPickupAngle * Mathf.Deg2Rad) : .68f;
+        if (toward.magnitude <= range && Vector3.Dot(ray.direction, toward.normalized) >= minFacing &&
             CanSee(ray.origin, nearbyCollider, NearbyInteraction)) return NearbyInteraction;
         return null;
     }
+
+    /// <summary>Loose items (not the altar, dealer or doors): these use the shorter <see cref="itemPickupRange"/>.</summary>
+    private static bool IsItemPickup(IInteractable target) => target is WeaponPickup || target is AmmoPickup;
 
     private void Interact()
     {
         if (targetedInteractable == null || !targetedInteractable.CanInteract(this)) return;
         targetedInteractable.Interact(this);
-        if (!(targetedInteractable is AltarOffering)) targetedInteractable = null;
+        if (!(targetedInteractable is IHoldInteractable)) targetedInteractable = null;
     }
 
     public void DropSelected()
@@ -296,7 +310,21 @@ public sealed class WeaponSystem : MonoBehaviour
             Vector3 flat = Vector3.ProjectOnPlane(look, Vector3.up);
             if (flat.sqrMagnitude < .01f) flat = transform.forward;
             Quaternion sideways = Quaternion.LookRotation(Vector3.Cross(Vector3.up, flat.normalized), Vector3.up);
-            body.SpawnBody(throwFrom, sideways, look * bodyThrowSpeed + Vector3.up * 1.5f);
+            body.SpawnBody(throwFrom, sideways, look * bodyThrowSpeed + Vector3.up * 1.5f, item.ValueMultiplier);
+            return null;
+        }
+
+        // An ammo crate lands in front as a usable crate (switch to a gun, then use it to refill).
+        if (definition is AmmoCrateItem crate)
+        {
+            Vector3 flat = Vector3.ProjectOnPlane(origin.forward, Vector3.up);
+            if (flat.sqrMagnitude < .01f) flat = transform.forward;
+            flat.Normalize();
+            float reach = dropDistance;
+            Vector3 eye = origin.position;
+            if (Physics.SphereCast(eye, .35f, flat, out RaycastHit blocked, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                reach = Mathf.Max(.5f, blocked.distance - .3f);
+            crate.SpawnCrate(eye + flat * reach - Vector3.up * .3f, Quaternion.LookRotation(flat, Vector3.up), flat * crate.dropSpeed);
             return null;
         }
 
@@ -323,6 +351,18 @@ public sealed class WeaponSystem : MonoBehaviour
             ApplyEquippedPose();
             return;
         }
+        if (selected?.ItemDefinition is DynamiteItem stick && stick.ModelPrefab != null && hand != null)
+        {
+            equippedVisual = CreateHeldProp(stick.ModelPrefab);
+            ApplyEquippedPose();
+            return;
+        }
+        if (selected?.ItemDefinition is AmmoCrateItem crateItem && crateItem.ModelPrefab != null && hand != null)
+        {
+            equippedVisual = CreateHeldProp(crateItem.ModelPrefab);
+            ApplyEquippedPose();
+            return;
+        }
 
         WeaponData weapon = selected != null ? selected.Definition : null;
         if (weapon == null || weapon.ModelPrefab == null || hand == null) return;
@@ -344,6 +384,22 @@ public sealed class WeaponSystem : MonoBehaviour
     private void ApplyEquippedPose()
     {
         if (equippedVisual == null || swing.IsSwinging) return;
+        if (renderedInstance?.ItemDefinition is DynamiteItem heldStick)
+        {
+            Transform held = equippedVisual.transform;
+            held.localPosition = heldStick.heldPosition;
+            held.localRotation = Quaternion.Euler(heldStick.heldRotation);
+            held.localScale = Vector3.one * heldStick.heldScale;
+            return;
+        }
+        if (renderedInstance?.ItemDefinition is AmmoCrateItem heldCrate)
+        {
+            Transform held = equippedVisual.transform;
+            held.localPosition = heldCrate.heldPosition;
+            held.localRotation = Quaternion.Euler(heldCrate.heldRotation);
+            held.localScale = Vector3.one * heldCrate.heldScale;
+            return;
+        }
         if (renderedInstance?.ItemDefinition is CreatureBodyItem carried)
         {
             Transform held = equippedVisual.transform;
@@ -379,6 +435,9 @@ public sealed class WeaponSystem : MonoBehaviour
     /// True while a carried body, a potion (shown by <see cref="ConsumableDrinker"/>) or any other held non-weapon is
     /// in the hands, so the fists stay hidden.
     /// </summary>
+    /// <summary>The model shown in the hand (weapon, body, crate or dynamite), or null.</summary>
+    public GameObject HeldVisual => equippedVisual;
+
     public bool IsHoldingItem => equippedVisual != null && renderedInstance?.Definition == null ||
                                  Inventory.Selected?.ItemDefinition is ConsumableItem;
 
@@ -387,6 +446,25 @@ public sealed class WeaponSystem : MonoBehaviour
     /// never wakes up (no AI, sounds, secrets, collisions or physics). Built under an inactive parent so none of the
     /// creature's scripts run even for a frame.
     /// </summary>
+    private GameObject CreateHeldProp(GameObject prefab)
+    {
+        // Built inactive and stripped of everything that would make it a working crate in the world.
+        var holder = new GameObject(prefab.name + " (Held)");
+        holder.SetActive(false);
+        holder.transform.SetParent(hand, false);
+        var model = Instantiate(prefab, holder.transform);
+        model.transform.localPosition = Vector3.zero;
+        model.transform.localRotation = Quaternion.identity;
+        foreach (var script in model.GetComponentsInChildren<MonoBehaviour>(true)) DestroyImmediate(script);
+        foreach (var c in model.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+        foreach (var rb in model.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(rb);
+        foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        foreach (var light in model.GetComponentsInChildren<Light>(true)) light.enabled = false;
+        model.transform.SetParent(hand, false);
+        Destroy(holder);
+        return model;
+    }
+
     private GameObject CreateHeldBody(CreatureBodyItem carried)
     {
         if (carried.bodyPrefab == null) return null;
@@ -403,6 +481,7 @@ public sealed class WeaponSystem : MonoBehaviour
         foreach (var rb in model.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(rb);
         foreach (var source in model.GetComponentsInChildren<AudioSource>(true)) DestroyImmediate(source);
         foreach (var line in model.GetComponentsInChildren<LineRenderer>(true)) line.gameObject.SetActive(false);
+        CreatureVariantLook.Apply(model, carried.Variant, scale: false); // size comes from the body item's Held Scale
 
         holder.SetActive(true);
         // Hold the creature's idle pose, then stop animating: a carried body doesn't move on its own.
@@ -524,33 +603,90 @@ public sealed class WeaponSystem : MonoBehaviour
         if (weapon.projectilePrefab == null || spawn == null || playerCamera == null) return;
 
         nextFireTime = Time.time + weapon.cooldown;
-        Vector3 direction = GetAimDirection(weapon, spawn);
-
-        GameObject projectile = Instantiate(weapon.projectilePrefab, spawn.position, Quaternion.LookRotation(direction));
-        Projectile damage = projectile.GetComponent<Projectile>();
-        if (damage != null) damage.SetDamage(weapon.damage * DamageMultiplier);
-        Rigidbody body = projectile.GetComponent<Rigidbody>();
-        if (body != null) body.linearVelocity = direction * weapon.projectileSpeed;
+        LaunchProjectile(weapon, weapon.projectilePrefab, spawn, weapon.damage * DamageMultiplier);
         item.LoadedAmmo--;
         if (weapon.useType == WeaponUseType.Gun) GunFired(weapon);
         Audio.Play(weapon.useSound);
     }
 
     /// <summary>
-    /// Bows and staffs fire straight along the camera. Guns aim from the muzzle at whatever the crosshair is on,
-    /// so bullets hit the reticle even though the muzzle is offset from the camera.
+    /// Fires one player projectile from <paramref name="spawn"/> (moved onto the sight line while aiming down sights)
+    /// at whatever the crosshair is on. Fast shots use continuous collision so they can't pass through thin walls
+    /// or the terrain. Also used by the MP5's burst rounds.
     /// </summary>
-    public Vector3 GetAimDirection(WeaponData weapon, Transform spawn)
+    public GameObject LaunchProjectile(WeaponData weapon, GameObject prefab, Transform spawn, float damage)
+    {
+        Vector3 origin = MuzzlePosition(spawn);
+        Vector3 direction = GetAimDirection(weapon, origin, prefab);
+        GameObject projectile = Instantiate(prefab, origin, Quaternion.LookRotation(direction));
+        if (projectile.TryGetComponent(out Projectile hit)) hit.SetDamage(damage);
+        if (projectile.TryGetComponent(out Rigidbody body))
+        {
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.linearVelocity = direction * weapon.projectileSpeed;
+        }
+        // Never bump into the shooter on the way out.
+        if (controller != null)
+            foreach (Collider mine in projectile.GetComponentsInChildren<Collider>())
+                Physics.IgnoreCollision(mine, controller);
+        return projectile;
+    }
+
+    /// <summary>
+    /// Where a shot leaves from: the weapon's spawn point (to the lower right of the view), sliding onto the centre
+    /// line while aiming down sights so the round comes out of the sights the player is looking through.
+    /// </summary>
+    public Vector3 MuzzlePosition(Transform spawn)
+    {
+        if (playerCamera == null) return spawn.position;
+        Transform view = playerCamera.transform;
+        float depth = Mathf.Max(.3f, Vector3.Dot(spawn.position - view.position, view.forward));
+        Vector3 centred = view.position + view.forward * depth - view.up * .05f;
+        return Vector3.Lerp(spawn.position, centred, aimBlend);
+    }
+
+    /// <summary>
+    /// The direction from <paramref name="origin"/> that lands on whatever the crosshair is on. Every projectile
+    /// converges on it (the spawn points sit to the right of the camera, so firing parallel to the view would always
+    /// land right of the reticle). Shots that fall under gravity (arrows) are lifted to drop onto the aim point.
+    /// </summary>
+    public Vector3 GetAimDirection(WeaponData weapon, Vector3 origin, GameObject prefab = null)
     {
         Ray aimRay = playerCamera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
-        if (weapon.useType != WeaponUseType.Gun) return aimRay.direction;
-
         const float aimDistance = 1000f;
         Vector3 aimPoint = aimRay.GetPoint(aimDistance);
-        if (Physics.Raycast(aimRay, out RaycastHit hit, aimDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            aimPoint = hit.point;
-        Vector3 muzzleToAim = aimPoint - spawn.position;
-        return Vector3.Dot(muzzleToAim, aimRay.direction) > 0f ? muzzleToAim.normalized : aimRay.direction;
+        if (TryAimHit(aimRay, aimDistance, out Vector3 hitPoint)) aimPoint = hitPoint;
+        Vector3 toAim = aimPoint - origin;
+        if (Vector3.Dot(toAim, aimRay.direction) <= 0f) return aimRay.direction;
+
+        if (prefab == null) prefab = weapon.projectilePrefab;
+        float speed = Mathf.Max(1f, weapon.projectileSpeed);
+        if (prefab != null && prefab.TryGetComponent(out Rigidbody body) && body.useGravity)
+        {
+            // Lift by the drop over the flight time (capped so a shot at the sky doesn't aim straight up).
+            float flight = Mathf.Min(toAim.magnitude, 120f) / speed;
+            toAim = toAim.normalized * speed * flight - Physics.gravity * (.5f * flight * flight);
+        }
+        return toAim.normalized;
+    }
+
+    public Vector3 GetAimDirection(WeaponData weapon, Transform spawn) => GetAimDirection(weapon, MuzzlePosition(spawn));
+
+    private static readonly RaycastHit[] AimHits = new RaycastHit[16];
+
+    /// <summary>The nearest solid hit along the crosshair ray that isn't the player (or anything they hold).</summary>
+    private bool TryAimHit(Ray ray, float distance, out Vector3 point)
+    {
+        int count = Physics.RaycastNonAlloc(ray, AimHits, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        float best = float.MaxValue;
+        point = default;
+        for (int i = 0; i < count; i++)
+        {
+            if (AimHits[i].distance >= best || AimHits[i].collider.transform.IsChildOf(transform)) continue;
+            best = AimHits[i].distance;
+            point = AimHits[i].point;
+        }
+        return best < float.MaxValue;
     }
 
     private Transform GetSpawnPoint(WeaponSpawnType type)

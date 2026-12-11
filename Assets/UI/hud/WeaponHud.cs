@@ -2,7 +2,11 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Displays the equipped weapon's existing state without owning ammo or input.</summary>
+/// <summary>
+/// Displays the equipped weapon's existing state without owning ammo or input. Guns and the bow show their ammo in
+/// the bottom right; anything else held (bodies, melee weapons, potions, dynamite, ammo crates) shows what it's worth
+/// or does in an item panel in the same spot.
+/// </summary>
 public sealed class WeaponHud : MonoBehaviour
 {
     [SerializeField] private WeaponSystem weaponSystem;
@@ -12,9 +16,15 @@ public sealed class WeaponHud : MonoBehaviour
     [SerializeField] private TMP_Text ammoText;
 
     private Canvas canvas;
-    private GunSight sight;
-    private Image reloadTrack;
-    private RectTransform reloadFill;
+    [Header("Built (Bake in the editor; made at runtime if empty)")]
+    [SerializeField] private GunSight sight;
+    [SerializeField] private Image reloadTrack;
+    [SerializeField] private RectTransform reloadFill;
+    [Tooltip("Item info panel (a copy of the ammo counter) for held items that aren't guns.")]
+    [SerializeField] private GameObject infoPanel;
+    [SerializeField] private TMP_Text infoText, infoCaption;
+    private InventoryItemData lastInfoItem;
+    private int lastInfoA = -1, lastInfoB = -1, lastInfoC = -1;
     private TMP_Text ammoCaption;
     private int lastProgress = -2;
     private Player player;
@@ -28,7 +38,96 @@ public sealed class WeaponHud : MonoBehaviour
         if (ammoPanel != null)
             foreach (var text in ammoPanel.GetComponentsInChildren<TMP_Text>(true))
                 if (text != ammoText) { ammoCaption = text; break; }
-        if (canvas != null)
+        if (canvas != null && (reloadTrack == null || reloadFill == null || sight == null)) BuildParts();
+        if (infoPanel == null) BuildInfoPanel();
+        if (weaponSystem != null) player = weaponSystem.GetComponent<Player>();
+    }
+
+    /// <summary>Editor bake: makes the reload bar and gun sight now so the scene carries them.</summary>
+    public void BakeInEditor()
+    {
+        canvas = GetComponentInParent<Canvas>();
+        if (canvas == null) return;
+        if (reloadTrack != null) DestroyImmediate(reloadTrack.gameObject);
+        if (sight != null) DestroyImmediate(sight.gameObject);
+        BuildParts();
+        if (infoPanel != null) DestroyImmediate(infoPanel);
+        BuildInfoPanel();
+    }
+
+    /// <summary>The item info panel: a copy of the ammo counter, a little wider for "10 meat · 16 coins".</summary>
+    private void BuildInfoPanel()
+    {
+        if (ammoPanel == null) return;
+        infoPanel = Instantiate(ammoPanel, ammoPanel.transform.parent);
+        infoPanel.name = "Item Info";
+        infoPanel.SetActive(false);
+        var panel = (RectTransform)infoPanel.transform;
+        panel.sizeDelta = new Vector2(320f, panel.sizeDelta.y);
+        infoText = infoCaption = null;
+        foreach (var text in infoPanel.GetComponentsInChildren<TMP_Text>(true))
+        {
+            text.rectTransform.sizeDelta = new Vector2(288f, text.rectTransform.sizeDelta.y);
+            if (text.name == "Ammo Values" || (infoText == null && text.fontSize >= 20f))
+            {
+                infoText = text;
+                text.name = "Item Value";
+                text.enableAutoSizing = true;
+                text.fontSizeMax = text.fontSize;
+                text.fontSizeMin = 16f;
+            }
+            else { infoCaption = text; text.name = "Item Name"; }
+        }
+    }
+
+    /// <summary>Shows what the held item is worth or does; hides the panel for nothing / guns.</summary>
+    private void ShowItemInfo(bool visible)
+    {
+        if (infoPanel == null) return;
+        WeaponInstance held = visible ? weaponSystem.Inventory.Selected : null;
+        InventoryItemData item = held?.ItemDefinition;
+        int a = 0, b = 0, c = 0;
+        bool show = item != null;
+        if (item is CreatureBodyItem body) { a = body.MeatWorth(held.ValueMultiplier); b = body.CoinWorth(held.ValueMultiplier); c = held.ValueMultiplier; }
+        else if (item is WeaponData weapon) { show = weapon.useType == WeaponUseType.Melee; a = Mathf.RoundToInt(weapon.damage); }
+        if (infoPanel.activeSelf != show) infoPanel.SetActive(show);
+        if (!show || (item == lastInfoItem && a == lastInfoA && b == lastInfoB && c == lastInfoC)) return;
+        lastInfoItem = item; lastInfoA = a; lastInfoB = b; lastInfoC = c;
+
+        string name = item.DisplayName.ToUpperInvariant(), value;
+        string use = GameInput.GetBindingText(GameAction.Interact), drop = GameInput.GetBindingText(GameAction.Drop);
+        switch (item)
+        {
+            case CreatureBodyItem _:
+                value = a + " meat  <color=#8a7a66>·</color>  <color=#ffd27a>" + b + " coins</color>";
+                if (c > 1) name += "  <color=#ffd27a>·  WON x" + c + "</color>";
+                break;
+            case WeaponData _:
+                value = a + " damage";
+                break;
+            case ConsumableItem potion:
+                value = potion.effect != null ? potion.effect.DisplayName + "  ·  " + Mathf.RoundToInt(potion.effect.duration) + "s" : potion.DisplayName;
+                name = "HOLD " + use + " TO " + (string.IsNullOrEmpty(potion.verb) ? "DRINK" : potion.verb.ToUpperInvariant());
+                break;
+            case DynamiteItem _:
+                value = item.DisplayName;
+                name = "HOLD " + use + " TO LIGHT AND THROW";
+                break;
+            case AmmoCrateItem _:
+                value = item.DisplayName;
+                name = drop + " TO DROP  ·  USE WITH A GUN";
+                break;
+            default:
+                value = item.DisplayName;
+                name = "";
+                break;
+        }
+        if (infoText != null) infoText.text = value;
+        if (infoCaption != null) infoCaption.text = name;
+    }
+
+    private void BuildParts()
+    {
         {
             reloadTrack = new GameObject("Reload progress", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
             reloadTrack.raycastTarget = false;
@@ -54,7 +153,6 @@ public sealed class WeaponHud : MonoBehaviour
             bounds.anchorMax = Vector2.one;
             bounds.offsetMin = bounds.offsetMax = Vector2.zero;
         }
-        if (weaponSystem != null) player = weaponSystem.GetComponent<Player>();
     }
 
     private void OnEnable()
@@ -65,7 +163,7 @@ public sealed class WeaponHud : MonoBehaviour
         lastCapacity = -1;
     }
 
-    private void InvalidateWeapon() => lastWeapon = null;
+    private void InvalidateWeapon() { lastWeapon = null; lastInfoItem = null; }
 
     private void LateUpdate()
     {
@@ -98,6 +196,7 @@ public sealed class WeaponHud : MonoBehaviour
             if (reloading) reloadFill.anchorMax = new Vector2(weaponSystem.ReloadProgress, 1f);
         }
         if (ammoPanel != null) ammoPanel.SetActive(showAmmo);
+        ShowItemInfo(visible && !showAmmo);
         if (!showAmmo || ammoText == null) return;
 
         int ammo = weaponSystem.LoadedAmmo;
@@ -129,5 +228,6 @@ public sealed class WeaponHud : MonoBehaviour
         if (sight != null) sight.Show(GunSightStyle.Iron, 0f);
         if (reticle != null) reticle.gameObject.SetActive(false);
         if (ammoPanel != null) ammoPanel.SetActive(false);
+        if (infoPanel != null) infoPanel.SetActive(false);
     }
 }

@@ -64,7 +64,7 @@ Below 40% health it roars and becomes **Frenzied**: 20% faster, 20% more damage 
 
 - **Island:** add a `LurkerDirector` to the scene and assign `The Lurker` prefab.
   - It arrives at day fraction `arriveAtDayFraction` (0.44); dusk begins at about 0.52.
-  - Its `Aggression` follows `FirstQuotaDay.Night`, from 0.15 at dusk to 1 at full night.
+  - Its `Aggression` follows `QuotaDays.Night`, from 0.15 at dusk to 1 at full night.
 - **Test scenes** (no day clock): it arrives after `spawnDelay` and uses `testAggression`. N_Testing has a `Lurker Director` (3 s delay, aggression 0.5).
 - **Forcing a strike:** right-click the `LurkerStalker` component and choose **Strike Now**, or call `StrikeNow()`.
 - **Spawning from code:** `LurkerDirector.Spawn()` brings it in on demand.
