@@ -17,6 +17,6 @@ public sealed class WaterDeathZone : MonoBehaviour
             return;
         }
 
-        player.KillAndRecover();
+        player.KillAndRecover(null, "the sea took you");
     }
 }

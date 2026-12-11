@@ -121,7 +121,7 @@ public sealed class BloodScreen : MonoBehaviour
     {
         if (image == null) return;
         float max = Mathf.Max(1f, player.MaxHealth);
-        float health = player.IsDead ? 0f : player.CurrentHealth / max;
+        float health = player.IsDead && !player.IsWaking ? 0f : player.CurrentHealth / max; // waking up: the blood drains away
         // Any missing health shows some blood; it grows as health drops and only clears once fully healed.
         float target = 0f;
         if (health < .999f)

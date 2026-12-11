@@ -12,16 +12,29 @@ public class Player : MonoBehaviour, IDamageable
     [Tooltip("Health regained per second once regeneration starts (it eases in over the first couple of seconds).")]
     [Min(0f)] public float regenPerSecond = 3f;
 
+    [Header("Death & Respawn")]
+    [Tooltip("Seconds the fall to the ground takes (the screen darkens at the edges).")]
+    [Min(.3f)] public float collapseTime = 1.6f;
+    [Tooltip("Seconds in the dark, showing what killed you. You are moved back while it's dark.")]
+    [Min(.2f)] public float darkTime = 4f;
+    [Tooltip("Seconds to wake up: the eyes flutter open and you get back on your feet. You can't be hurt until it ends.")]
+    [Min(.3f)] public float wakeTime = 3.6f;
+
     private float currentHealth;
     private bool isDead;
     private Pose arrival;
     private bool resumeWeapons, resumeLook;
     private FirstPersonLook look;
     private float deathTime;
-    private Quaternion viewAtDeath;
+    private Vector3 eyeAtDeath;
+    private GameObject lastHurtBy;
+    private float lastHurtByTime = -99f;
+    private RespawnScreen screen;
     public float CurrentHealth => currentHealth;
     public float MaxHealth => playerData != null ? playerData.maxHealth : 0f;
     public bool IsDead => isDead;
+    /// <summary>Dead but already back at the checkpoint with full health, getting up (can't be hurt or targeted yet).</summary>
+    public bool IsWaking { get; private set; }
     public bool IsAlive => !isDead && playerData != null;
     /// <summary>Time.time of the last hit that took health (-1 if never hit).</summary>
     public float LastHurtTime { get; private set; } = -1f;
@@ -54,6 +67,7 @@ public class Player : MonoBehaviour, IDamageable
     {
         look = GetComponentInChildren<FirstPersonLook>();
         arrival = new Pose(transform.position, transform.rotation);
+        if (look != null) eyeAtDeath = look.transform.localPosition; // where the eyes sit when standing
         if (playerData == null)
         {
             Debug.LogWarning("Player Data is missing!");
@@ -78,14 +92,36 @@ public class Player : MonoBehaviour, IDamageable
 
         currentHealth = Mathf.Max(currentHealth - actualDamage, 0f);
         if (actualDamage > 0f) LastHurtTime = Time.time;
+        if (actualDamage > 0f && source != null) { lastHurtBy = source; lastHurtByTime = Time.time; }
 
 
         if (actualDamage > 0f) Damaged?.Invoke(new DamageInfo(actualDamage, direction, source));
 
         if (currentHealth <= 0)
         {
-            KillAndRecover();
+            KillAndRecover(null, CauseFrom(source));
         }
+    }
+
+    /// <summary>"by a Chicken", "in the lava"... from what dealt the killing blow (or recently hurt you).</summary>
+    private string CauseFrom(GameObject source)
+    {
+        if (source == null && Time.time - lastHurtByTime < 4f) source = lastHurtBy;
+        if (source == null) return null;
+        if (source.GetComponentInParent<LavaZone>() != null) return "the lava took you";
+        if (source == gameObject) return "by your own hand";
+        var creature = source.GetComponentInParent<Creature>();
+        if (creature != null && creature.creatureData != null && !string.IsNullOrEmpty(creature.creatureData.creatureName))
+            return "by " + Article(creature.creatureData.creatureName);
+        if (source.GetComponentInParent<RocketProjectile>() != null || source.GetComponentInParent<DynamiteCharge>() != null)
+            return "by your own explosives";
+        return null;
+    }
+
+    private static string Article(string name)
+    {
+        if (name.StartsWith("The ", StringComparison.OrdinalIgnoreCase)) return name;
+        return ("aeiouAEIOU".IndexOf(name[0]) >= 0 ? "an " : "a ") + name;
     }
 
     /// <summary>Sets health straight to a saved value (loading a game).</summary>
@@ -121,40 +157,101 @@ public class Player : MonoBehaviour, IDamageable
         Die();
     }
 
-    public void KillAndRecover(Transform checkpoint = null)
+    /// <summary>Kills the player and plays the fall / wake-up sequence, bringing them back at
+    /// <paramref name="checkpoint"/> (or where they arrived in the scene). <paramref name="cause"/> is the line
+    /// under "Slain" (e.g. "the sea took you"); null picks one from whatever last hurt them.</summary>
+    public void KillAndRecover(Transform checkpoint = null, string cause = null)
     {
         if (isDead || playerData == null) return;
+        if (cause == null) cause = CauseFrom(null) ?? "you fell";
         Kill();
-        StartCoroutine(Recover(checkpoint));
+        StartCoroutine(Recover(checkpoint, cause));
     }
 
-    private IEnumerator Recover(Transform checkpoint)
+    private IEnumerator Recover(Transform checkpoint, string cause)
     {
-        const float duration = 1.25f;
-        while (Time.time - deathTime < duration)
+        if (screen == null && !TryGetComponent(out screen)) screen = gameObject.AddComponent<RespawnScreen>();
+        screen.Play("Slain", cause, collapseTime, darkTime, wakeTime);
+
+        Transform view = look != null ? look.transform : null;
+        var hidden = HideViewModel(view);
+        float side = UnityEngine.Random.value < .5f ? -1f : 1f;
+        float pitchAtDeath = look != null ? look.Pitch : 0f;
+        const float lyingHeight = .2f; // camera height (local) with your head on the ground
+
+        // ---- 1. collapse: knees give, then you drop and roll onto your side; a bounce when you hit the ground
+        bool landed = false;
+        float t;
+        while ((t = Time.time - deathTime) < collapseTime + darkTime)
         {
-            if (look != null)
+            if (view != null)
             {
-                float fall = Mathf.SmoothStep(0f, 1f, (Time.time - deathTime) / .65f);
-                look.transform.localRotation = viewAtDeath * Quaternion.Euler(15f * fall, 0f, 32f * fall);
+                float k = Mathf.Clamp01(t / collapseTime);
+                float buckle = Mathf.SmoothStep(0f, 1f, k / .28f);
+                float fall = Mathf.Clamp01((k - .2f) / .5f);
+                fall *= fall; // speeds up like falling
+                float sinceLand = Mathf.Clamp01((k - .7f) / .3f);
+                float bounce = k > .7f ? Mathf.Sin(sinceLand * Mathf.PI) * (1f - sinceLand) : 0f;
+                if (!landed && k >= .7f)
+                {
+                    landed = true;
+                    screen.Impact();
+                    CameraShake.Shake(transform.position, .7f);
+                }
+                float breathe = Mathf.Sin(Mathf.Max(0f, t - collapseTime) * 2.4f) * .006f * Mathf.Clamp01(t - collapseTime);
+                float y = eyeAtDeath.y - buckle * .22f - fall * (eyeAtDeath.y - .22f - lyingHeight) + bounce * .06f + breathe;
+                float pitch = Mathf.Lerp(pitchAtDeath + buckle * 14f, -6f, fall) + bounce * 6f;
+                float roll = side * (fall * 76f - bounce * 5f);
+                float yaw = side * fall * 18f;
+                view.localPosition = new Vector3(eyeAtDeath.x + side * fall * .12f, y, eyeAtDeath.z);
+                view.localRotation = Quaternion.Euler(pitch, yaw, roll);
             }
             yield return null;
         }
+
+        // ---- 2. in the dark: back to the checkpoint with full health
+        Pose destination = checkpoint != null ? new Pose(checkpoint.position, checkpoint.rotation) : arrival;
+        transform.SetPositionAndRotation(destination.position, destination.rotation);
+        currentHealth = MaxHealth;
+        LastHurtTime = -1f;
+        lastHurtBy = null;
+        if (TryGetComponent(out PlayerMovement resting)) resting.ResetMotion();
+
+        // ---- 3. wake: lying on your back looking at the sky, sit up, then stand
+        IsWaking = true;
+        float wakeSide = UnityEngine.Random.value < .5f ? -1f : 1f;
+        float started = Time.time;
+        while ((t = Time.time - started) < wakeTime)
+        {
+            if (view != null)
+            {
+                float k = t / wakeTime;
+                float sit = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.5f, .78f, k));
+                float stand = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.74f, 1f, k));
+                float sway = Mathf.Sin(t * 1.7f) * (1f - stand);
+                float y = Mathf.Lerp(Mathf.Lerp(lyingHeight, .62f, sit), eyeAtDeath.y, stand) + Mathf.Sin(t * 2.2f) * .008f * (1f - sit);
+                float pitch = Mathf.Lerp(Mathf.Lerp(-62f, 16f, sit), 0f, stand) + sway * 2f;
+                float roll = wakeSide * Mathf.Lerp(Mathf.Lerp(24f, 9f, sit), 0f, stand) + sway * 1.5f;
+                float yaw = wakeSide * Mathf.Lerp(Mathf.Lerp(-14f, -4f, sit), 0f, stand);
+                view.localPosition = new Vector3(eyeAtDeath.x, y, eyeAtDeath.z);
+                view.localRotation = Quaternion.Euler(pitch, yaw, roll);
+            }
+            yield return null;
+        }
+
+        if (view != null) view.localPosition = eyeAtDeath;
         if (look != null)
         {
-            look.transform.localRotation = viewAtDeath;
+            look.Pitch = 0f;
             look.enabled = resumeLook;
         }
+        foreach (var r in hidden) if (r != null) r.enabled = true;
+        screen.Stop();
 
         var controller = GetComponent<CharacterController>();
         var movement = GetComponent<PlayerMovement>();
-        Pose destination = checkpoint != null
-            ? new Pose(checkpoint.position, checkpoint.rotation)
-            : arrival;
-        transform.SetPositionAndRotation(destination.position, destination.rotation);
-        currentHealth = MaxHealth;
         isDead = false;
-
+        IsWaking = false;
         if (controller != null) controller.enabled = true;
         if (resumeWeapons && TryGetComponent(out WeaponSystem weapons)) weapons.enabled = true;
         if (movement != null)
@@ -164,35 +261,19 @@ public class Player : MonoBehaviour, IDamageable
         }
     }
 
-    /// <summary>
-    /// The "Recovering" screen while dead. Its own component, enabled only while dead: an OnGUI on the player ran
-    /// the IMGUI pass (and its allocations) every frame of play.
-    /// </summary>
-    private sealed class DeathVeil : MonoBehaviour
+    /// <summary>Hides the arms and held item (everything drawn under the camera) while dead.</summary>
+    private static System.Collections.Generic.List<Renderer> HideViewModel(Transform view)
     {
-        public Player player;
-        private GUIStyle style;
-        private int styledHeight;
-
-        private void OnGUI()
+        var hidden = new System.Collections.Generic.List<Renderer>();
+        if (view == null) return hidden;
+        foreach (var r in view.GetComponentsInChildren<Renderer>())
         {
-            if (player == null || !player.isDead) { enabled = false; return; }
-            float fade = Mathf.SmoothStep(0f, .95f, (Time.time - player.deathTime) / .9f);
-            var previous = GUI.color;
-            GUI.depth = -50;
-            GUI.color = new Color(.12f, .018f, .025f, fade);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = new Color(1f, .93f, .84f, fade);
-            if (style == null || styledHeight != Screen.height)
-            {
-                styledHeight = Screen.height;
-                style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.Max(18, Screen.height / 25) };
-            }
-            GUI.Label(new Rect(0f, Screen.height * .42f, Screen.width, Screen.height * .15f), "Recovering", style);
-            GUI.color = previous;
+            if (!r.enabled) continue;
+            r.enabled = false;
+            hidden.Add(r);
         }
+        return hidden;
     }
-    private DeathVeil veil;
 
     void Die()
     {
@@ -204,8 +285,6 @@ public class Player : MonoBehaviour, IDamageable
         if (TryGetComponent(out HarvestTrade trade) && trade.IsOpen) trade.CloseForRespawn();
         isDead = true;
         deathTime = Time.time;
-        if (veil == null) { veil = gameObject.AddComponent<DeathVeil>(); veil.player = this; }
-        veil.enabled = true;
         if (TryGetComponent(out PlayerPowerups powerups)) powerups.ClearAll();
         if (TryGetComponent(out WeaponSystem weapons))
         {
@@ -215,7 +294,6 @@ public class Player : MonoBehaviour, IDamageable
         if (look != null)
         {
             resumeLook = look.enabled;
-            viewAtDeath = look.transform.localRotation;
             look.enabled = false;
         }
         var movement = GetComponent<PlayerMovement>();

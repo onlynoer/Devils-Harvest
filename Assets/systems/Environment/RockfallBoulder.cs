@@ -34,7 +34,7 @@ namespace DevilsHarvest
         {
             if (spent || owner == null || player == null || player.IsDead) return;
             spent = true;
-            player.KillAndRecover();
+            player.KillAndRecover(null, "crushed by falling rock");
             Destroy(gameObject);
         }
 

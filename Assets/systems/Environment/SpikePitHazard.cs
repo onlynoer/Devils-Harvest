@@ -12,7 +12,7 @@ namespace DevilsHarvest
             if (!(other is CharacterController)) return;
             var player = other.GetComponentInParent<Player>();
             if (player != null && !player.IsDead)
-                player.KillAndRecover(safeCheckpoint);
+                player.KillAndRecover(safeCheckpoint, "impaled on the spikes");
         }
     }
 }

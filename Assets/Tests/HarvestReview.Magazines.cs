@@ -103,7 +103,8 @@ public sealed partial class HarvestReview
         Check(!Object.FindObjectsByType<WeaponPickup>().Any(x=>x.isActiveAndEnabled && x.Definition==gun.EquippedWeapon),"collected beach rifle stayed collected");
         yield return Press(Key.R);
         p.KillAndRecover();
-        yield return Frames(95);
+        for (int f = 0; f < 240 && p.IsDead; f++) yield return Frames(5);
+        yield return Frames(10);
         AmmoCounts(26,83,"death cancels reload");
 
         var box=Object.FindAnyObjectByType<AmmoPickup>();

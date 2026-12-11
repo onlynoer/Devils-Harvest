@@ -1874,6 +1874,9 @@ MonoBehaviour:
   playerData: {fileID: 11400000, guid: 23f715a43dd32e643b44d4d3e1418704, type: 2}
   regenDelay: 7
   regenPerSecond: 3
+  collapseTime: 1.6
+  darkTime: 4
+  wakeTime: 3.6
 --- !u!114 &5859651483008174450
 MonoBehaviour:
   m_ObjectHideFlags: 0

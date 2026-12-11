@@ -218,7 +218,7 @@ public sealed partial class HarvestReview
         Check(p.IsDead && !gun.enabled && !gun.IsAiming && Mathf.Abs(cam.fieldOfView - normal) < .1f, "hostile damage triggered player death");
         yield return Frames(15);
         yield return Pic("player-death");
-        yield return Frames(35);
+        for (int f = 0; f < 240 && p.IsDead; f++) yield return Frames(5); // the fall / wake-up sequence
         Check(!p.IsDead && p.CurrentHealth == p.MaxHealth && gun.enabled && gun.playerCamera.GetComponent<FirstPersonLook>().enabled, "respawn restored health, weapons and look");
         MouseButtons(false, false);
         var prey = Object.FindObjectsByType<CreatureAI>().First().GetComponent<Creature>();
@@ -235,7 +235,7 @@ public sealed partial class HarvestReview
         for (int f = 0; f < 24 && !p.IsDead; f++)
             yield return null;
         Check(p.IsDead, "water volume triggered player death");
-        yield return Frames(50);
+        for (int f = 0; f < 240 && p.IsDead; f++) yield return Frames(5);
         Check(!p.IsDead && gun.enabled && p.CurrentHealth == p.MaxHealth, "drowning returned control at the beach");
     }
 

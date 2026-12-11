@@ -178,8 +178,8 @@ MonoBehaviour:
     spreadDegrees: 4
     burstCount: 12
     shotIntervalMultiplier: 1
-    aimTime: 5
-    burstCooldown: {x: 1, y: 2}
+    aimTime: 3
+    burstCooldown: {x: 0.1, y: 2}
     minRange: 10
     maxRange: 40
     dropWeaponOnDeath: 0
